@@ -1,0 +1,12 @@
+# Never upload local secrets, local database data or build output
+.env
+.env.*
+!.env.example
+.local
+.next
+node_modules
+.e2e-artifacts
+coverage
+*.tsbuildinfo
+*.log
+.git

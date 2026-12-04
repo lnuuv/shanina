@@ -1,0 +1,26 @@
+'use client'
+import { useState } from 'react'
+import { ProductMedia } from './product-media'
+import type { Visual } from '@/lib/types'
+
+export function ProductGallery({ images, visual, alt, label }: { images: string[]; visual: Visual; alt: string; label: string }) {
+  const [i, setI] = useState(0)
+  const list = images.length ? images : [null]
+  return (
+    <div className="space-y-3" role="group" aria-label={label}>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-xl)] bg-surface-2 sm:aspect-square lg:aspect-[4/5]">
+        <ProductMedia image={list[i]} visual={visual} alt={alt} sizes="(max-width: 1024px) 100vw, 50vw" priority variant="hero" />
+      </div>
+      {list.length > 1 && (
+        <div className="flex gap-3 overflow-x-auto scrollbar-none">
+          {list.map((src, n) => (
+            <button key={n} type="button" onClick={() => setI(n)} aria-current={n === i} aria-label={`${alt} ${n + 1}`}
+              className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-[var(--radius-md)] bg-surface-2 ring-offset-2 ring-offset-bg transition ${n === i ? 'ring-2 ring-brand' : 'opacity-70 hover:opacity-100'}`}>
+              <ProductMedia image={src} visual={visual} alt="" sizes="64px" variant="thumb" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -536,9 +536,12 @@ begin
                                       + coalesce(i.expiry_alert_days, public.expiry_alert_days()) then 'expiring'
                                  else 'ok' end,
                    'supplier', (select name from public.suppliers sp where sp.id = b.supplier_id),
-                   'fefo_rank', case when b.quantity > 0 and not b.is_blocked then
+                   -- Position in the FEFO queue among batches that can still be sold (expired / too-short shelf life excluded).
+                   'fefo_rank', case when b.quantity > 0 and not b.is_blocked
+                                      and (b.expiry_date is null or b.expiry_date >= public.local_today() + i.min_sale_shelf_days) then
                        (select count(*) + 1 from public.inventory_batches b2
                          where b2.inventory_id = b.inventory_id and b2.quantity > 0 and not b2.is_blocked
+                           and (b2.expiry_date is null or b2.expiry_date >= public.local_today() + i.min_sale_shelf_days)
                            and (b2.expiry_date, b2.production_date, b2.received_at) < (b.expiry_date, b.production_date, b.received_at)) end)
                  order by (b.quantity > 0) desc, b.expiry_date nulls last, b.production_date nulls last, b.received_at)
                from public.inventory_batches b where b.inventory_id = i.id), '[]'),

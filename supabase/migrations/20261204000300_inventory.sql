@@ -446,7 +446,12 @@ select i.id as inventory_id,
        i.unit, i.track_stock, i.track_batches, i.quantity,
        internal.sellable_qty(i.id) as sellable_quantity,
        i.low_stock_threshold, i.last_cost,
-       round(i.quantity * coalesce(i.last_cost, 0), 3) as stock_value
+       -- Batch-tracked stock is valued at each batch's own cost (falling back to the last cost);
+       -- other stock at the last purchase cost. Unknown cost counts as 0 (never estimated).
+       case when i.track_batches
+            then coalesce((select round(sum(b.quantity * coalesce(b.unit_cost, i.last_cost, 0)), 3)
+                             from public.inventory_batches b where b.inventory_id = i.id and b.quantity > 0), 0)
+            else round(i.quantity * coalesce(i.last_cost, 0), 3) end as stock_value
   from public.inventory i
   join public.products p on p.id = i.product_id
   left join public.product_variants v on v.id = i.variant_id;
@@ -462,7 +467,7 @@ select b.id as batch_id, b.lot_number, s.inventory_id, s.kind, s.name_en, s.name
        case when b.expiry_date < public.local_today() then 'expired'
             when b.expiry_date = public.local_today() then 'expires_today'
             else 'expiring_soon' end as state,
-       b.is_blocked, round(b.quantity * coalesce(b.unit_cost, 0), 3) as value_at_risk
+       b.is_blocked, round(b.quantity * coalesce(b.unit_cost, i.last_cost, 0), 3) as value_at_risk
   from public.inventory_batches b
   join public.inventory i on i.id = b.inventory_id
   join public.stock_items s on s.inventory_id = b.inventory_id

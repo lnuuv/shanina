@@ -14,7 +14,7 @@ do $$
 declare
   c_milk uuid; c_laban uuid; c_labneh uuid; c_cheese uuid; c_butter uuid;
   p uuid; inv uuid; v1 uuid; v2 uuid; sup uuid; po uuid; z1 uuid; z2 uuid;
-  i int; k int; r jsonb; o uuid; ord record; st text; items jsonb; pr record; n int;
+  i int; k int; r jsonb; o uuid; ord record; st text; items jsonb; pr record; n int; v_at timestamptz;
   steps text[] := array['confirmed', 'packed', 'shipped', 'delivered'];
   names text[] := array['ليث العمري', 'Sara Haddad', 'رنا الخطيب', 'Omar Nasser', 'هبة سليمان', 'Yazan Qasem', 'دانة الزعبي', 'Kareem Saleh'];
 begin
@@ -218,15 +218,23 @@ begin
     if n = -1 then
       perform set_config('app.status_note', 'customer changed their mind (demo)', true);
       update public.orders set status = 'cancelled', cancel_reason = 'customer changed their mind (demo)' where id = ord.id;
+      perform set_config('app.status_note', '', true);
     else
       for k in 1..n loop update public.orders set status = steps[k] where id = ord.id; end loop;
     end if;
     -- Spread over the last 14 days (demo only).
     perform set_config('app.allow_purge', 'on', true);
-    update public.orders set created_at = now() - make_interval(days => (i * 37) % 14, hours => (i * 5) % 10)
+    -- Timestamps follow the lifecycle: one step per hour after the order was placed, never in the future.
+    v_at := now() - make_interval(days => (i * 37) % 14, hours => (i * 5) % 10);
+    update public.orders set created_at = v_at,
+           delivered_at = case when delivered_at is not null then least(now(), v_at + make_interval(hours => 4)) end,
+           cancelled_at = case when cancelled_at is not null then least(now(), v_at + make_interval(hours => 1)) end
      where id = ord.id and i > 3;
-    update public.order_status_history h set changed_at = o2.created_at + make_interval(hours => (h.id % 7)::int)
-      from public.orders o2 where o2.id = h.order_id and o2.id = ord.id and i > 3;
+    update public.payments set paid_at = least(now(), v_at + make_interval(hours => 4))
+     where order_id = ord.id and paid_at is not null and i > 3;
+    update public.order_status_history h set changed_at = least(now(), v_at + make_interval(hours => (x.step - 1)::int))
+      from (select id, row_number() over (order by id) as step from public.order_status_history where order_id = ord.id) x
+     where h.id = x.id and i > 3;
     perform set_config('app.allow_purge', 'off', true);
   end loop;
   perform set_config('app.status_note', '', true);

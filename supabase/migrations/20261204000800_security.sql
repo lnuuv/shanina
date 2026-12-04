@@ -217,3 +217,19 @@ do $$ begin
     alter publication supabase_realtime add table public.orders;
   end if;
 end $$;
+
+-- ============ First admin (bootstrap) ============
+-- The dashboard can only grant roles to someone who is already an admin. The very first admin is
+-- granted once by the project owner from the SQL editor / psql (database owner only — this
+-- function lives in the non-exposed "internal" schema and is not executable by API roles):
+--   select internal.bootstrap_admin('owner@example.com');
+create function internal.bootstrap_admin(p_email text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  select id into v_id from auth.users where lower(email) = lower(btrim(p_email));
+  if v_id is null then raise exception 'user_not_found: create the account first (sign up or dashboard invite)'; end if;
+  insert into public.user_roles (user_id, role) values (v_id, 'admin') on conflict do nothing;
+  return v_id;
+end $$;
+revoke all on function internal.bootstrap_admin(text) from public, anon, authenticated;
