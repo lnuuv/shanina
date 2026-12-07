@@ -120,11 +120,7 @@ export const en = {
   more: { title: 'More', language: 'Language', theme: 'Appearance', pages: 'Pages' },
   footer: {
     tagline: 'A dairy name since 1987.', shop: 'Shop', help: 'Help', company: 'Marj Alhamam', rights: 'All rights reserved.',
-    payment: 'Cash on delivery', social: 'Follow us', credits: 'Image credits',
-  },
-  credits: {
-    title: 'Image credits', lede: 'Some product photos are generic, freely licensed pictures shown until we replace them with photos from the shop. Thanks to their authors.',
-    note: 'Photos under CC BY-SA remain under that licence, including the cropped versions shown here.',
+    payment: 'Cash on delivery', social: 'Follow us',
   },
   states: {
     loading: 'Loading…', error: 'Something went wrong.', errorHint: 'Please try again in a moment.', notFound: 'Page not found',

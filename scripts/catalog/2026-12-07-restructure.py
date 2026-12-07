@@ -7,6 +7,12 @@ Category cards reuse a product photo of the category.
 Run:  python3 scripts/catalog/2026-12-07-restructure.py > /tmp/catalog.sql
 """
 import json
+import sys
+
+# Applied on 2026-12-07. Its stock photos were then replaced by the shop's own photos
+# (2026-12-07-shop-photos.sql); running it again would put the stock photos back.
+if '--force' not in sys.argv:
+    sys.exit('already applied; see the note above (pass --force to print the SQL anyway)')
 
 OLD = 'products/795beff24a7d9c9060cb3976/'          # photos imported from the owner's zip
 NEW = 'products/c7e1a3d95b2f4e08a61d/'              # photos added in this batch
