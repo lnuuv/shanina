@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { createServiceClient, isServiceConfigured } from '@/lib/supabase/service'
-import { getUser } from '@/lib/supabase/server'
+import { createClient, getUser } from '@/lib/supabase/server'
 import { clientIp, dbErrorKey } from '@/lib/request'
 import { rememberOrder } from '@/lib/orders/cookie'
 import { isLocale } from '@/lib/i18n/config'
@@ -14,6 +14,7 @@ const item = z.object({
   variant_id: uuid.nullable().optional(),
   option_ids: z.array(uuid).max(20).optional(),
   quantity: z.number().int().min(1).max(999),
+  weight_grams: z.number().int().min(50).max(20000).nullable().optional(),
 })
 const quoteInput = z.object({
   items: z.array(item).min(1).max(60),
@@ -73,7 +74,9 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   if (!itemsParsed.success) return { error: 'invalid_items' }
   if (!isServiceConfigured()) return { error: 'service_unavailable' }
 
+  // Orders are placed from an account only (the customer then follows them on /track).
   const user = await getUser().catch(() => null)
+  if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/checkout`)}`)
   const payload = {
     client_request_id: f.client_request_id,
     customer: { name: f.name, phone: f.phone, email: f.email || null },
@@ -86,9 +89,12 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     items: itemsParsed.data,
   }
   const { data, error } = await createServiceClient().rpc('place_order', {
-    payload, p_user_id: user?.id ?? null, p_client_ip: await clientIp(),
+    payload, p_user_id: user.id, p_client_ip: await clientIp(),
   })
   if (error) return { error: dbErrorKey(error) }
+  // First order from an account without a phone: remember the details for next time.
+  await (await createClient()).from('profiles').update({ full_name: f.name, phone: f.phone })
+    .eq('id', user.id).is('phone', null).then(() => null, () => null)
   const ref = (data as { reference: string }).reference
   await rememberOrder(ref, f.phone)
   redirect(`/${locale}/order/${encodeURIComponent(ref)}?placed=1`)

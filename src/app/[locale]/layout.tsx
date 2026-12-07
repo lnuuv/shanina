@@ -30,10 +30,8 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FBF8F1' },
-    { media: '(prefers-color-scheme: dark)', color: '#07130C' },
-  ],
+  // One tag, updated by the theme script and toggle (dark is the default).
+  themeColor: '#07130C',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -48,9 +46,9 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
   const currency = config?.settings.currency ?? DEFAULT_CURRENCY
 
   return (
-    <html lang={locale === 'ar' ? 'ar-JO' : 'en'} dir={dirOf(locale)} data-theme={theme ?? undefined} className={fontVariables} suppressHydrationWarning>
+    <html lang={locale === 'ar' ? 'ar-JO' : 'en'} dir={dirOf(locale)} className={fontVariables} suppressHydrationWarning>
       <body className="grain min-h-dvh">
-        {/* Applies the saved/system theme before first paint (no flash). A plain inline script runs while the
+        {/* Applies the saved theme (default dark) before first paint (no flash). A plain inline script runs while the
             HTML is parsed; next/script "beforeInteractive" would only run once the Next runtime has loaded. */}
         <script id="theme-init" dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <ThemeProvider initial={theme}>

@@ -1,13 +1,18 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { Check, ShoppingBag } from 'lucide-react'
+import { Check, Scale, ShoppingBag } from 'lucide-react'
 import { useCart } from '@/components/cart/cart-context'
 import { QuantityStepper } from '@/components/cart/quantity'
 import { useLocale } from '@/components/providers/locale'
-import { formatMoney } from '@/lib/format'
+import { formatMoney, weightLabel, weightPrice } from '@/lib/format'
 import { fmt } from '@/lib/i18n'
 import { pick } from '@/lib/i18n/config'
 import type { ProductDetail } from '@/lib/types'
+import { useVariantImage } from './variant-image'
+
+const QUICK_WEIGHTS = [250, 500, 1000]
+const MIN_G = 50
+const MAX_G = 20000
 
 /**
  * Variant / option / quantity picker. The price shown here is a preview computed from the
@@ -22,10 +27,19 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
     Object.fromEntries(product.option_groups.map((g) => [g.id, g.options.filter((o) => o.is_default).map((o) => o.id)])))
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
+  const variantImage = useVariantImage()
+  // Sold by weight: catalog price is per kilo; the customer picks a quick weight or types grams.
+  const byWeight = !!product.sell_by_weight
+  const [grams, setGrams] = useState(1000)
+  const [custom, setCustom] = useState('')
+  const customGrams = custom.trim() === '' ? null : Number(custom.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)))
+  const weight = customGrams != null ? customGrams : grams
+  const weightOk = !byWeight || (Number.isInteger(weight) && weight >= MIN_G && weight <= MAX_G)
 
   const variant = product.variants.find((v) => v.id === variantId) ?? null
   const options = product.option_groups.flatMap((g) => g.options.filter((o) => picked[g.id]?.includes(o.id)))
-  const unit = (variant ? variant.price : product.price) + options.reduce((s, o) => s + o.price_delta, 0)
+  const base = (variant ? variant.price : product.price) + options.reduce((s, o) => s + o.price_delta, 0)
+  const unit = byWeight ? (weightOk ? weightPrice(base, weight) : 0) : base
   const missing = product.option_groups.filter((g) => (picked[g.id]?.length ?? 0) < g.min_select)
   const available = product.is_available && (variant ? variant.in_stock : product.stock.in_stock)
   const maxQty = useMemo(() => {
@@ -43,12 +57,19 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
     })
   }
 
+  const pickVariant = (id: string) => {
+    setVariantId(id)
+    variantImage?.setImage(product.variants.find((v) => v.id === id)?.image_path ?? null)
+  }
+
   const onAdd = () => {
-    if (!available || missing.length) return
+    if (!available || missing.length || !weightOk) return
+    const w = byWeight ? weight : null
+    const label = (l: 'ar' | 'en', name: string | null | undefined) => [name, w ? weightLabel(w, l) : null].filter(Boolean).join(' · ') || null
     add({
-      product_id: product.id, variant_id: variant?.id ?? null, option_ids: options.map((o) => o.id), slug: product.slug,
-      name_en: product.name_en, name_ar: product.name_ar, variant_name_en: variant?.name_en ?? null, variant_name_ar: variant?.name_ar ?? null,
-      image_path: product.image_path, visual: product.visual, price: unit,
+      product_id: product.id, variant_id: variant?.id ?? null, option_ids: options.map((o) => o.id), weight_grams: w, slug: product.slug,
+      name_en: product.name_en, name_ar: product.name_ar, variant_name_en: label('en', variant?.name_en), variant_name_ar: label('ar', variant?.name_ar),
+      image_path: variant?.image_path || product.image_path, visual: product.visual, price: unit,
     }, qty)
     setAdded(true); setOpen(true)
     window.setTimeout(() => setAdded(false), 1600)
@@ -63,6 +84,7 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
             <s className="text-lg font-normal text-muted">{formatMoney(product.compare_at_price * qty, locale, currency)}</s>
           )}
         </p>
+        {byWeight && <p className="num mt-1 text-sm text-muted">{fmt(dict.product.pricePerKg, { price: formatMoney(base, locale, currency) })}{weightOk ? ` · ${weightLabel(weight, locale)}` : ''}</p>}
         {qty > 1 && <p className="num mt-1 text-sm text-muted">{formatMoney(unit, locale, currency)} × {qty}</p>}
         <p className="mt-2 text-sm text-muted">{dict.product.priceNote}</p>
       </div>
@@ -73,14 +95,42 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
           <div className="flex flex-wrap gap-2.5">
             {product.variants.map((v) => (
               <label key={v.id} className={`relative cursor-pointer ${v.in_stock ? '' : 'cursor-not-allowed'}`}>
-                <input type="radio" name="variant" className="peer sr-only" value={v.id} checked={variantId === v.id} disabled={!v.in_stock} onChange={() => setVariantId(v.id)} />
+                <input type="radio" name="variant" className="peer sr-only" value={v.id} checked={variantId === v.id} disabled={!v.in_stock} onChange={() => pickVariant(v.id)} />
                 <span className="flex min-h-14 min-w-24 flex-col justify-center rounded-[var(--radius-md)] border border-line-strong px-4 py-2 transition peer-checked:border-brand peer-checked:bg-brand-soft peer-checked:shadow-[inset_0_0_0_1px_var(--brand)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] peer-disabled:opacity-45">
                   <span className="font-semibold">{pick(v, 'name', locale)}</span>
-                  <span className="num text-sm text-muted">{v.in_stock ? formatMoney(v.price, locale, currency) : dict.product.outOfStock}</span>
+                  <span className="num text-sm text-muted">{v.in_stock ? `${formatMoney(v.price, locale, currency)}${byWeight ? ` / ${dict.product.perKg}` : ''}` : dict.product.outOfStock}</span>
                 </span>
               </label>
             ))}
           </div>
+        </fieldset>
+      )}
+
+      {byWeight && (
+        <fieldset>
+          <legend className="label mb-3 flex items-center gap-2"><Scale size={16} aria-hidden /> {dict.product.weight}</legend>
+          <div role="radiogroup" className="flex flex-wrap gap-2.5">
+            {QUICK_WEIGHTS.map((g) => {
+              const on = customGrams == null && grams === g
+              return (
+                <button key={g} type="button" role="radio" aria-checked={on} onClick={() => { setGrams(g); setCustom('') }}
+                  className={`flex min-h-14 min-w-24 flex-col justify-center rounded-[var(--radius-md)] border px-4 py-2 text-start transition ${on ? 'border-brand bg-brand-soft shadow-[inset_0_0_0_1px_var(--brand)]' : 'border-line-strong'}`}>
+                  <span className="num font-semibold">{weightLabel(g, locale)}</span>
+                  <span className="num text-sm text-muted">{formatMoney(weightPrice(base, g), locale, currency)}</span>
+                </button>
+              )
+            })}
+            <label className={`flex min-h-14 min-w-36 flex-col justify-center rounded-[var(--radius-md)] border px-3 py-1.5 transition ${customGrams != null ? 'border-brand bg-brand-soft shadow-[inset_0_0_0_1px_var(--brand)]' : 'border-line-strong'}`}>
+              <span className="text-xs text-muted">{dict.product.customWeight}</span>
+              <span className="flex items-center gap-1.5">
+                <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={5} value={custom} placeholder="750" dir="ltr"
+                  onChange={(e) => setCustom(e.target.value.replace(/[^0-9٠-٩]/g, ''))} aria-describedby="w-hint"
+                  className="num w-20 bg-transparent font-semibold outline-none" aria-label={`${dict.product.customWeight} (${dict.product.grams})`} />
+                <span className="text-sm text-muted">{dict.product.grams}</span>
+              </span>
+            </label>
+          </div>
+          <p id="w-hint" className={`mt-2 text-xs ${weightOk ? 'text-muted' : 'text-danger'}`}>{weightOk ? dict.product.weightHint : dict.errors.invalid_weight}</p>
         </fieldset>
       )}
 
@@ -114,7 +164,7 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <QuantityStepper value={qty} onChange={(n) => setQty(Math.max(1, Math.min(maxQty, n)))} max={maxQty} label={dict.product.quantity} />
-        <button type="button" onClick={onAdd} disabled={!available || missing.length > 0} className="btn btn-primary btn-lg min-w-[220px] flex-1 disabled:opacity-50">
+        <button type="button" onClick={onAdd} disabled={!available || missing.length > 0 || !weightOk} className="btn btn-primary btn-lg min-w-[220px] flex-1 disabled:opacity-50">
           {added ? <Check size={19} aria-hidden /> : <ShoppingBag size={19} aria-hidden />}
           {!available ? dict.product.outOfStock : added ? dict.actions.added : dict.actions.addToCart}
         </button>

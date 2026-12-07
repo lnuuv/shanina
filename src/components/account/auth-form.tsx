@@ -23,9 +23,10 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next?: st
       {next && <input type="hidden" name="next" value={next} />}
       {mode === 'register' && (
         <>
-          <div><label htmlFor="a-name" className="label mb-2 block">{a.fullName}</label><input id="a-name" name="full_name" required maxLength={100} autoComplete="name" className="input" /></div>
-          <div><label htmlFor="a-phone" className="label mb-2 block">{a.phone} <span className="font-normal text-muted">({dict.product.optional})</span></label>
-            <input id="a-phone" name="phone" type="tel" inputMode="tel" maxLength={40} autoComplete="tel" dir="ltr" className="input num text-start rtl:text-end" /></div>
+          <div><label htmlFor="a-name" className="label mb-2 block">{a.fullName}</label><input id="a-name" name="full_name" required maxLength={100} autoComplete="name" defaultValue={state?.full_name} className="input" /></div>
+          <div><label htmlFor="a-phone" className="label mb-2 block">{a.phone}</label>
+            <input id="a-phone" name="phone" type="tel" inputMode="tel" required minLength={9} maxLength={40} autoComplete="tel" dir="ltr" placeholder="07X XXX XXXX"
+              defaultValue={state?.phone} className="input num text-start rtl:text-end" /></div>
         </>
       )}
       <div><label htmlFor="a-email" className="label mb-2 block">{a.email}</label>

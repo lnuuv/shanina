@@ -33,7 +33,7 @@ export function ProductCard({ product, locale, dict, priority, rank }: { product
           <Link href={href(locale, `/product/${product.slug}`)} className="link-underline">{name}</Link>
         </h3>
         <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-          <Price value={product.has_variants ? product.price_from : product.price} compareAt={product.compare_at_price} from={product.has_variants && product.price_from !== product.price} className="text-[0.95rem] font-semibold" />
+          <Price value={product.has_variants ? product.price_from : product.price} compareAt={product.compare_at_price} from={product.has_variants && product.price_from !== product.price} perKg={product.sell_by_weight} className="text-[0.95rem] font-semibold" />
           <QuickAdd product={product} className="max-sm:!px-3" />
         </div>
       </div>

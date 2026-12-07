@@ -39,7 +39,7 @@ export function Hero({ since, cashOnDelivery }: { since?: number; cashOnDelivery
               {dict.actions.shopNow}
               <Arrow size={18} aria-hidden className="transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
             </Link>
-            <Link href={href(locale, '/about')} className="btn btn-secondary btn-lg">{dict.hero.secondary}</Link>
+            <Link href={href(locale, '/contact')} className="btn btn-secondary btn-lg">{dict.nav.contact}</Link>
           </div>
           <dl {...rise(5)} className="hero-rise mt-12 hidden gap-10 sm:flex">
             {since && (

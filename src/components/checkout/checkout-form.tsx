@@ -3,7 +3,7 @@ import { useActionState, useEffect, useId, useMemo, useRef, useState } from 'rea
 import Link from 'next/link'
 import { AlertCircle, ArrowLeft, Banknote, Loader2, Lock, ShoppingBag, Tag, X } from 'lucide-react'
 import { placeOrder, quoteCart, type CheckoutState } from '@/app/actions/store'
-import { useCart } from '@/components/cart/cart-context'
+import { linePayload, useCart } from '@/components/cart/cart-context'
 import { useLocale } from '@/components/providers/locale'
 import { ProductMedia } from '@/components/product/product-media'
 import { errorMessage, fmt } from '@/lib/i18n'
@@ -22,8 +22,9 @@ function newRequestId() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
-export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail }: {
+export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, profile }: {
   orderTypes: OrderType[]; zones: Zone[]; methods: PaymentMethod[]; orders: StoreSettings['orders'] | null; userEmail: string | null
+  profile?: { name: string; phone: string }
 }) {
   const { locale, dict, currency } = useLocale()
   const { items, ready } = useCart()
@@ -34,14 +35,14 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail }: 
   const [zoneId, setZoneId] = useState('')
   const [codeInput, setCodeInput] = useState('')
   const [code, setCode] = useState('')
-  const [phone, setPhone] = useState('')
+  const [phone, setPhone] = useState(profile?.phone ?? '')
   const [result, setResult] = useState<{ for: object; quote: Quote | null; error: string | null } | null>(null)
   const errorRef = useRef<HTMLDivElement>(null)
 
   const type = orderTypes.find((t) => t.key === orderType)
   const needsAddress = !!type?.needs_address
   const zoneRequired = needsAddress && zones.length > 0
-  const payload = useMemo(() => items.map(({ product_id, variant_id, option_ids, quantity }) => ({ product_id, variant_id, option_ids, quantity })), [items])
+  const payload = useMemo(() => items.map(linePayload), [items])
 
   // Authoritative totals from the server for the exact checkout inputs. The phone only matters
   // for per-customer discount limits, so it joins the request once a code is applied; a failed
@@ -101,10 +102,11 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail }: 
         )}
 
         <Section n={1} title={dict.checkout.contact}>
-          <p className="mb-5 text-sm text-muted">{userEmail ? fmt(dict.checkout.signedInAs, { email: userEmail }) : dict.checkout.guest}</p>
+          <p className="mb-5 text-sm text-muted">{userEmail ? fmt(dict.checkout.signedInAs, { email: userEmail }) : dict.checkout.guest}
+            {profile?.name || profile?.phone ? ` · ${dict.checkout.profileHint}` : ''}</p>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label={dict.checkout.name} error={state?.field === 'name' ? errorMessage(dict, err) : undefined}>
-              {(p) => <input {...p} name="name" required maxLength={100} autoComplete="name" className="input" />}
+              {(p) => <input {...p} name="name" required maxLength={100} autoComplete="name" defaultValue={profile?.name ?? ''} className="input" />}
             </Field>
             <Field label={dict.checkout.phone} hint={dict.checkout.phoneHint} error={state?.field === 'phone' || err === 'invalid_phone' ? errorMessage(dict, 'invalid_phone') : undefined}>
               {(p) => <input {...p} name="phone" type="tel" inputMode="tel" required minLength={6} maxLength={40} autoComplete="tel" dir="ltr" placeholder="07X XXX XXXX"

@@ -27,6 +27,7 @@ export function SiteHeader({ brandName }: { brandName: string }) {
   const links = [
     { href: '/shop', label: dict.nav.shop },
     { href: '/categories', label: dict.nav.categories },
+    { href: '/track', label: dict.nav.track },
     { href: '/about', label: dict.nav.about },
     { href: '/contact', label: dict.nav.contact },
   ]

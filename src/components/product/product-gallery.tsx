@@ -1,11 +1,17 @@
 'use client'
 import { useState } from 'react'
 import { ProductMedia } from './product-media'
+import { useVariantImage } from './variant-image'
 import type { Visual } from '@/lib/types'
 
 export function ProductGallery({ images, visual, alt, label }: { images: string[]; visual: Visual; alt: string; label: string }) {
-  const [i, setI] = useState(0)
-  const list = images.length ? images : [null]
+  // The chosen size's own photo (if it has one) leads; picking another size starts from it again.
+  const variantImage = useVariantImage()?.image ?? null
+  const [sel, setSel] = useState<{ for: string | null; i: number }>({ for: variantImage, i: 0 })
+  const i = sel.for === variantImage ? sel.i : 0
+  const setI = (n: number) => setSel({ for: variantImage, i: n })
+  const ordered = variantImage ? [variantImage, ...images.filter((x) => x !== variantImage)] : images
+  const list = ordered.length ? ordered : [null]
   return (
     <div className="space-y-3" role="group" aria-label={label}>
       <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-xl)] bg-surface-2 sm:aspect-square lg:aspect-[4/5]">

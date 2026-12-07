@@ -42,6 +42,7 @@ export function ProductForm({ product, categories }: { product?: ProductDetail; 
     base_price: str(product?.base_price), compare_at_price: str(product?.compare_at_price), sort_order: str(product?.sort_order ?? 0),
     is_active: product?.is_active ?? true, is_available: product?.is_available ?? true, is_featured: product?.is_featured ?? false,
     size_en: str(a.size_en), size_ar: str(a.size_ar), storage_en: str(a.storage_en), storage_ar: str(a.storage_ar),
+    sell_by_weight: a.sell_by_weight === true,
   })
   const [slugTouched, setSlugTouched] = useState(Boolean(product))
   const [image, setImage] = useState<string | null>(product?.image_path ?? null)
@@ -60,7 +61,8 @@ export function ProductForm({ product, categories }: { product?: ProductDetail; 
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
-    const attributes = { ...a, visual, size_en: f.size_en || undefined, size_ar: f.size_ar || undefined, storage_en: f.storage_en || undefined, storage_ar: f.storage_ar || undefined }
+    const attributes = { ...a, visual, size_en: f.size_en || undefined, size_ar: f.size_ar || undefined, storage_en: f.storage_en || undefined, storage_ar: f.storage_ar || undefined,
+      sell_by_weight: f.sell_by_weight || undefined }
     const payload = {
       id: product?.id, name_en: f.name_en, name_ar: f.name_ar, slug: f.slug || slugify(f.name_en), sku: f.sku, category_id: f.category_id,
       description_en: f.description_en, description_ar: f.description_ar, base_price: Number(f.base_price), compare_at_price: f.compare_at_price,
@@ -183,6 +185,7 @@ export function ProductForm({ product, categories }: { product?: ProductDetail; 
                 <Toggle checked={f.is_active} onChange={(v) => set('is_active', v)} label={d.products.stateActive} hint={d.products.activeHint} />
                 <Toggle checked={f.is_available} onChange={(v) => set('is_available', v)} label={d.products.available} />
                 <Toggle checked={f.is_featured} onChange={(v) => set('is_featured', v)} label={d.products.featured} />
+                <Toggle checked={f.sell_by_weight} onChange={(v) => set('sell_by_weight', v)} label={d.products.sellByWeight} hint={d.products.sellByWeightHint} />
               </div>
               <label><span className="a-label">{d.common.sortOrder}</span><input type="number" step={1} value={f.sort_order} onChange={(e) => set('sort_order', e.target.value)} className={`${field} num w-28`} /></label>
             </div>

@@ -9,6 +9,7 @@ import { DEFAULT_CURRENCY, formatDate, formatMoney } from '@/lib/format'
 import { pageMetadata } from '@/lib/seo'
 import { signOut } from '@/app/actions/auth'
 import { EmptyState } from '@/components/ui/states'
+import { ProfileForm } from '@/components/account/profile-form'
 
 type MyOrder = { reference: string; created_at: string; status: string; status_name_en: string; status_name_ar: string; total: number; currency: string; items: number }
 
@@ -25,11 +26,15 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/account`)}`)
-  const [{ data: orders }, { data: team }] = await Promise.all([
+  const [{ data: orders }, { data: team }, { data: prof }] = await Promise.all([
     supabase.rpc('my_orders'), supabase.rpc('is_team'),
+    supabase.from('profiles').select('full_name, phone').eq('id', user.id).maybeSingle(),
   ])
   const list = (orders ?? []) as MyOrder[]
-  const name = (user.user_metadata?.full_name as string | undefined) || user.email
+  const meta = user.user_metadata as { full_name?: string; phone?: string } | undefined
+  const fullName = prof?.full_name || meta?.full_name || ''
+  const phone = prof?.phone || meta?.phone || ''
+  const name = fullName || user.email
 
   return (
     <div className="container-x pb-16 pt-10 md:pt-16">
@@ -45,6 +50,11 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
             <button className="btn btn-ghost"><LogOut size={17} aria-hidden className="rtl:rotate-180" /> {dict.account.signOut}</button></form>
         </div>
       </header>
+      <section aria-labelledby="profile-h" className="mb-14">
+        <h2 id="profile-h" className="font-display text-2xl">{dict.account.profile}</h2>
+        <p className="mb-5 mt-1 text-sm text-muted">{dict.account.profileLede}</p>
+        <ProfileForm name={fullName} phone={phone} />
+      </section>
       <section aria-labelledby="orders-h">
         <h2 id="orders-h" className="mb-6 font-display text-2xl">{dict.account.orders}</h2>
         {list.length === 0 ? (

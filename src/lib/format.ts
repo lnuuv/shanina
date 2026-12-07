@@ -90,6 +90,41 @@ export function normalizePhone(input: string, cc = '962', trunk = '0'): string |
 /** Display form: +962 79 123 4567 */
 export function displayPhone(p: string | null | undefined) {
   if (!p) return ''
-  const m = /^\+962(\d{2})(\d{3})(\d{4})$/.exec(p)
+  const m = /^\+962(\d{2})(\d{3})(\d{4})$/.exec(intlPhone(p))
   return m ? `+962 ${m[1]} ${m[2]} ${m[3]}` : p
 }
+
+/** International form of a Jordanian number: 0790999279 / 962790999279 / +962 79 099 9279 → +962790999279. */
+export function intlPhone(p: string): string {
+  const digits = p.replace(/[^\d+]/g, '')
+  if (digits.startsWith('+')) return `+${digits.slice(1).replace(/\D/g, '')}`
+  if (digits.startsWith('00')) return `+${digits.slice(2)}`
+  if (digits.startsWith('962')) return `+${digits}`
+  if (digits.startsWith('0')) return `+962${digits.slice(1)}`
+  return digits
+}
+
+/** "250 غرام" / "1.5 كيلو" — the same wording the order snapshot uses (internal.weight_label). */
+export function weightLabel(grams: number, locale: 'ar' | 'en'): string {
+  if (grams % 1000 === 0 || grams > 1000) {
+    const kg = String(Number((grams / 1000).toFixed(3)))
+    return locale === 'ar' ? `${kg} كيلو` : `${kg} kg`
+  }
+  return locale === 'ar' ? `${grams} غرام` : `${grams} g`
+}
+
+/** Price of a weighed portion, rounded like the server (3 decimals for JOD). */
+export const weightPrice = (perKg: number, grams: number) => Math.round(perKg * grams) / 1000
+
+/** A plausible mobile number: 9–15 digits once spaces and symbols are dropped (Arabic digits allowed). */
+export function looksLikePhone(p: string | null | undefined): boolean {
+  if (!p) return false
+  const ascii = p.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+  const n = ascii.replace(/\D/g, '').length
+  return n >= 9 && n <= 15
+}
+
+/** Opens the phone app with the number filled in. */
+export const telHref = (p: string) => `tel:${intlPhone(p)}`
+/** Opens a WhatsApp chat (app on phones, web on computers). */
+export const whatsappHref = (p: string) => `https://wa.me/${intlPhone(p).replace(/\D/g, '')}`

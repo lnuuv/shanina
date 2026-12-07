@@ -25,8 +25,12 @@ type Ctx = {
 }
 
 const CartContext = createContext<Ctx | null>(null)
-export const lineKey = (product: string, variant: string | null, options: string[]) =>
-  [product, variant ?? '-', [...options].sort().join('+') || '-'].join('|')
+export const lineKey = (product: string, variant: string | null, options: string[], grams?: number | null) =>
+  [product, variant ?? '-', [...options].sort().join('+') || '-', ...(grams ? [`${grams}g`] : [])].join('|')
+
+/** What the server needs to price a line (never the browser's price). */
+export const linePayload = ({ product_id, variant_id, option_ids, quantity, weight_grams }: CartItem) =>
+  ({ product_id, variant_id, option_ids, quantity, ...(weight_grams ? { weight_grams } : {}) })
 
 // --- tiny external store over localStorage (shared across tabs) ---
 let memory: CartItem[] = []
@@ -74,7 +78,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const t = window.setTimeout(async () => {
       let res: QuoteResult
       try {
-        res = await quoteCart({ items: items.map(({ product_id, variant_id, option_ids, quantity }) => ({ product_id, variant_id, option_ids, quantity })) })
+        res = await quoteCart({ items: items.map(linePayload) })
       } catch {
         res = { ok: false, error: 'generic' }
       }
@@ -89,7 +93,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const quoting = ready && !empty && result?.for !== items
 
   const add = useCallback((item: AddInput, quantity = 1) => {
-    const key = lineKey(item.product_id, item.variant_id, item.option_ids)
+    const key = lineKey(item.product_id, item.variant_id, item.option_ids, item.weight_grams)
     const current = getSnapshot()
     const existing = current.find((i) => i.key === key)
     const next = existing

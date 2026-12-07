@@ -8,6 +8,8 @@ export type StockState = { in_stock: boolean; low_stock: boolean; available?: nu
 export type ProductCard = Named & {
   id: string; slug: string; description_en: string | null; description_ar: string | null
   image_path: string | null; visual: Visual; size_en: string | null; size_ar: string | null
+  /** Priced per kilo; the customer picks the grams. */
+  sell_by_weight?: boolean
   price: number; price_from: number; compare_at_price: number | null
   has_variants: boolean; has_options: boolean; default_variant_id: string | null
   is_featured: boolean; is_available: boolean; created_at: string
@@ -16,7 +18,7 @@ export type ProductCard = Named & {
   rank?: number
 }
 
-export type Variant = Named & { id: string; price: number; is_default: boolean; in_stock: boolean }
+export type Variant = Named & { id: string; price: number; is_default: boolean; in_stock: boolean; image_path?: string | null }
 export type Option = Named & { id: string; price_delta: number; is_default: boolean }
 export type OptionGroup = Named & { id: string; key: string; min_select: number; max_select: number | null; options: Option[] }
 
@@ -63,7 +65,7 @@ export type StoreConfig = { settings: StoreSettings; order_types: OrderType[]; z
 
 export type QuoteLine = {
   index: number; ok: boolean; error?: string; available?: number
-  product_id: string; variant_id: string | null; quantity: number; unit_price?: number; line_total: number
+  product_id: string; variant_id: string | null; quantity: number; weight_grams?: number | null; unit_price?: number; line_total: number
   name_en?: string; name_ar?: string; variant_name_en?: string | null; variant_name_ar?: string | null
   slug?: string; image_path?: string | null; visual?: Visual; option_ids?: string[]
   options?: (Named & { id: string; price_delta: number })[]
@@ -86,12 +88,14 @@ export type PublicOrder = {
   totals: { subtotal: number; discount: number; fee: number; tax: number; total: number; returned: number }
   tax_inclusive: boolean; currency: string; delivered_at: string | null; cancelled_at: string | null
   payment: { method: string; status: string } | null
-  items: (Named & { variant_name_en: string | null; variant_name_ar: string | null; quantity: number; returned_quantity: number; unit_price: number; line_total: number; slug: string | null; image_path: string | null; visual: Visual; options: Named[] })[]
+  items: (Named & { variant_name_en: string | null; variant_name_ar: string | null; quantity: number; weight_grams?: number | null; returned_quantity: number; unit_price: number; line_total: number; slug: string | null; image_path: string | null; visual: Visual; options: Named[] })[]
   timeline: (Named & { status: string; at: string })[]
   steps: (Named & { key: string })[]
 }
 
 export type CartItem = { key: string; product_id: string; variant_id: string | null; option_ids: string[]; quantity: number
+  /** Grams per unit, for products sold by weight. */
+  weight_grams?: number | null
   // display snapshot (never trusted for pricing)
   slug: string; name_en: string; name_ar: string; variant_name_en?: string | null; variant_name_ar?: string | null
   image_path: string | null; visual: Visual; price: number }

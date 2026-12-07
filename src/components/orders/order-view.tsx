@@ -6,7 +6,7 @@ import type { PublicOrder } from '@/lib/types'
 import { ProductMedia } from '@/components/product/product-media'
 
 /** Customer-facing order: status timeline, items, totals. Never shows internal notes (the API does not return them). */
-export function OrderView({ order, locale, dict }: { order: PublicOrder; locale: Locale; dict: Dictionary }) {
+export function OrderView({ order, locale, dict, idPrefix = '' }: { order: PublicOrder; locale: Locale; dict: Dictionary; idPrefix?: string }) {
   const currency = { ...DEFAULT_CURRENCY, code: order.currency }
   const money = (n: number) => formatMoney(n, locale, currency)
   const reached = new Map(order.timeline.map((t) => [t.status, t.at]))
@@ -16,9 +16,9 @@ export function OrderView({ order, locale, dict }: { order: PublicOrder; locale:
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
-      <section aria-labelledby="timeline-h" className="card p-6 md:p-8">
+      <section aria-labelledby={`${idPrefix}timeline-h`} className="card p-6 md:p-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="timeline-h" className="font-display text-2xl">{dict.track.timeline}</h2>
+          <h2 id={`${idPrefix}timeline-h`} className="font-display text-2xl">{dict.track.timeline}</h2>
           <span className={`badge ${terminal ? 'bg-danger-soft text-danger' : order.status === 'delivered' ? 'bg-success-soft text-success' : 'bg-brand-soft text-brand'}`}>
             {pick(order, 'status_name', locale)}
           </span>

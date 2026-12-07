@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { AtSign, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { href, isLocale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n'
 import { getStoreConfig } from '@/lib/data/catalog'
-import { displayPhone } from '@/lib/format'
+import { displayPhone, telHref, whatsappHref } from '@/lib/format'
 import { businessJsonLd, JsonLd, pageMetadata } from '@/lib/seo'
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/contact'>): Promise<Metadata> {
@@ -17,6 +17,11 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/contact'
 
 const DAYS = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'] as const
 
+function instagramHandle(url: string) {
+  const name = /instagram\.com\/([^/?#]+)/.exec(url)?.[1]
+  return name ? `@${name}` : 'Instagram'
+}
+
 /** Every channel shown here comes from Settings → Contact; nothing is shown that the store has not entered. */
 export default async function ContactPage({ params }: PageProps<'/[locale]/contact'>) {
   const { locale } = await params
@@ -26,9 +31,11 @@ export default async function ContactPage({ params }: PageProps<'/[locale]/conta
   const c = s.contact
   const address = locale === 'ar' ? c?.address_ar : c?.address_en
   const days = s.hours?.days
+  const instagram = typeof s.social?.instagram === 'string' && s.social.instagram.startsWith('https://') ? s.social.instagram : null
   const channels = [
-    c?.phone && { icon: Phone, label: dict.contact.phone, value: displayPhone(c.phone), href: `tel:${c.phone}`, ltr: true },
-    c?.whatsapp && { icon: MessageCircle, label: dict.contact.whatsapp, value: displayPhone(c.whatsapp), href: `https://wa.me/${c.whatsapp.replace(/\D/g, '')}`, ltr: true },
+    c?.whatsapp && { icon: MessageCircle, label: dict.contact.whatsapp, value: displayPhone(c.whatsapp), href: whatsappHref(c.whatsapp), ltr: true },
+    c?.phone && { icon: Phone, label: dict.contact.phone, value: displayPhone(c.phone), href: telHref(c.phone), ltr: true },
+    instagram && { icon: AtSign, label: dict.contact.instagram, value: instagramHandle(instagram), href: instagram, ltr: true },
     c?.email && { icon: Mail, label: dict.contact.email, value: c.email, href: `mailto:${c.email}`, ltr: true },
     address && { icon: MapPin, label: dict.contact.address, value: address, href: c?.map_url || undefined, ltr: false },
   ].filter(Boolean) as { icon: typeof Phone; label: string; value: string; href?: string; ltr: boolean }[]
@@ -53,7 +60,7 @@ export default async function ContactPage({ params }: PageProps<'/[locale]/conta
                     className="card group flex h-full flex-col gap-6 p-6 transition hover:border-line-strong">
                     <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><Icon size={20} aria-hidden /></span>
                     <span><span className="block text-sm text-muted">{label}</span>
-                      <span className={`mt-1 block text-lg font-semibold ${ltr ? 'num ltr inline-block' : ''}`}>{value}</span></span>
+                      <span className={`mt-1 block break-all text-lg font-semibold ${ltr ? 'num ltr inline-block' : ''}`}>{value}</span></span>
                   </a>
                 </li>
               ))}

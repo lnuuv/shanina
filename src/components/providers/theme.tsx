@@ -6,11 +6,15 @@ export const THEME_COOKIE = 'mad-theme'
 type Ctx = { theme: Theme; setTheme: (t: Theme) => void; toggle: () => void }
 const ThemeContext = createContext<Ctx | null>(null)
 
-/** Runs before paint (inline in <head>): applies the saved theme, else the system preference. */
-export const themeInitScript = `(function(){try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)/);var t=m?m[1]:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){}})();`
+export const DEFAULT_THEME: Theme = 'dark'
+const THEME_COLORS: Record<Theme, string> = { light: '#FBF8F1', dark: '#07130C' }
+
+/** Runs before paint: applies the saved theme, else the default (dark green) — the system preference is ignored. */
+export const themeInitScript = `(function(){try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)/);var t=m?m[1]:'${DEFAULT_THEME}';document.documentElement.dataset.theme=t;var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute('content',t==='dark'?'${THEME_COLORS.dark}':'${THEME_COLORS.light}');}catch(e){document.documentElement.dataset.theme='${DEFAULT_THEME}';}})();`
 
 // The <html data-theme> attribute is the source of truth: the init script sets it before paint
-// (cookie, else system preference) and setTheme writes it. React only reads it.
+// (cookie, else dark) and setTheme writes it. React never renders it, so re-rendering the root layout
+// (e.g. switching language) cannot reset the theme.
 function readTheme(): Theme | null {
   const t = document.documentElement.dataset.theme
   return t === 'light' || t === 'dark' ? t : null
@@ -22,13 +26,14 @@ function subscribeTheme(cb: () => void) {
 }
 
 export function ThemeProvider({ initial, children }: { initial: Theme | null; children: React.ReactNode }) {
-  const fallback = initial ?? 'light'
+  const fallback = initial ?? DEFAULT_THEME
   const theme = useSyncExternalStore(subscribeTheme, () => readTheme() ?? fallback, () => fallback)
 
   const setTheme = useCallback((t: Theme) => {
     const root = document.documentElement
     root.classList.add('theme-transition')
     root.dataset.theme = t
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[t])
     document.cookie = `${THEME_COOKIE}=${t}; path=/; max-age=31536000; samesite=lax`
     window.setTimeout(() => root.classList.remove('theme-transition'), 450)
   }, [])

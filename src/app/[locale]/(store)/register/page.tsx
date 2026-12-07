@@ -24,7 +24,7 @@ export default async function Page({ params, searchParams }: PageProps<'/[locale
     <div className="container-x grid min-h-[70dvh] place-items-center py-16">
       <div className="w-full max-w-md">
         <h1 className="mb-2 font-display text-[length:var(--text-display-sm)]">{dict.account.signUp}</h1>
-        <p className="mb-8 text-ink-soft">{dict.account.guestNote}</p>
+        <p className="mb-8 text-ink-soft">{nextPath?.includes('/checkout') ? dict.account.checkoutNote : dict.account.guestNote}</p>
         <div className="card p-6 md:p-8"><AuthForm mode="register" next={nextPath} /></div>
       </div>
     </div>

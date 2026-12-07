@@ -5,16 +5,14 @@ const LOCALES = ['ar', 'en']
 const DEFAULT_LOCALE = 'ar'
 const LOCALE_COOKIE = 'mad-locale'
 
+/** The visitor's own choice (cookie) if they made one; otherwise always Arabic — the browser language is ignored. */
 function preferredLocale(req: NextRequest) {
   const saved = req.cookies.get(LOCALE_COOKIE)?.value
-  if (saved && LOCALES.includes(saved)) return saved
-  const accept = req.headers.get('accept-language') || ''
-  const first = accept.split(',').map((p) => p.split(';')[0].trim().slice(0, 2).toLowerCase()).find((l) => LOCALES.includes(l))
-  return first || DEFAULT_LOCALE
+  return saved && LOCALES.includes(saved) ? saved : DEFAULT_LOCALE
 }
 
 /**
- * 1. Every page lives under /ar or /en: unprefixed paths are redirected to the visitor's language.
+ * 1. Every page lives under /ar or /en: unprefixed paths are redirected to the saved language, else Arabic.
  * 2. Signed-in areas (account, dashboard, checkout) refresh the Supabase session cookie.
  *    This is convenience only — authorization is enforced by the database (RLS + role checks).
  */
@@ -34,7 +32,7 @@ export async function proxy(req: NextRequest) {
   }
 
   const rest = pathname.slice(seg.length + 1)
-  const needsSession = /^\/(admin|account|checkout|login|register)(\/|$)/.test(rest)
+  const needsSession = /^\/(admin|account|checkout|login|register|track)(\/|$)/.test(rest)
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!needsSession || !url || !key) return res

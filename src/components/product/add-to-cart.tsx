@@ -17,6 +17,9 @@ export function QuickAdd({ product, className = '' }: { product: ProductCard; cl
   if (!inStock) {
     return <span className={`btn btn-sm btn-secondary pointer-events-none border-dashed text-muted ${className}`}>{dict.actions.soldOut}</span>
   }
+  if (product.sell_by_weight) {
+    return <Link href={href(locale, `/product/${product.slug}`)} className={`btn btn-sm btn-secondary ${className}`}>{dict.product.chooseWeight}</Link>
+  }
   if (product.has_options || (product.has_variants && !product.default_variant_id)) {
     return <Link href={href(locale, `/product/${product.slug}`)} className={`btn btn-sm btn-secondary ${className}`}>{dict.actions.choose}</Link>
   }

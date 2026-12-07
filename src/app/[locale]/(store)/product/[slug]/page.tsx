@@ -7,6 +7,7 @@ import { getDictionary } from '@/lib/i18n'
 import { getProduct, getStoreConfig } from '@/lib/data/catalog'
 import { mediaUrl, SITE_URL } from '@/lib/env'
 import { brandName, JsonLd, pageMetadata } from '@/lib/seo'
+import { VariantImageProvider } from '@/components/product/variant-image'
 import { ProductGallery } from '@/components/product/product-gallery'
 import { ProductBuy } from '@/components/product/product-buy'
 import { ProductRail, SectionHeading } from '@/components/home/sections'
@@ -34,7 +35,8 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/produ
   const attr = product.attributes as Record<string, string | undefined>
   const storage = locale === 'ar' ? attr.storage_ar : attr.storage_en
   const size = pick(product, 'size', locale)
-  const images = [product.image_path, ...(product.gallery ?? [])].filter((x): x is string => !!x)
+  const images = [...new Set([product.image_path, ...(product.gallery ?? []), ...product.variants.map((v) => v.image_path)]
+    .filter((x): x is string => !!x))]
   const currency = settings?.currency?.code || 'JOD'
   const url = `${SITE_URL}/${locale}/product/${product.slug}`
   const availability = (inStock: boolean) => `https://schema.org/${product.is_available && inStock ? 'InStock' : 'OutOfStock'}`
@@ -71,6 +73,7 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/produ
             <li aria-current="page" className="text-ink">{name}</li>
           </ol>
         </nav>
+        <VariantImageProvider initial={(product.variants.find((v) => v.is_default && v.in_stock) ?? product.variants.find((v) => v.in_stock) ?? product.variants[0])?.image_path ?? null}>
         <div className="grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
           <ProductGallery images={images} visual={product.visual} alt={name} label={dict.product.gallery} />
           <div className="lg:sticky lg:top-[calc(var(--header-h)+24px)] lg:self-start lg:pt-6">
@@ -89,6 +92,7 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/produ
             )}
           </div>
         </div>
+        </VariantImageProvider>
       </div>
       {product.related.length > 0 && (
         <section className="container-x py-20">
