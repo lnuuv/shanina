@@ -6,6 +6,7 @@ import { href, pick, type Locale } from '@/lib/i18n/config'
 import { formatDate, formatMoney, type CurrencySettings } from '@/lib/format'
 import type { Category, ProductCard as Card, Promotion, StoreSettings } from '@/lib/types'
 import { ProductCard } from '@/components/product/product-card'
+import { ProductMedia } from '@/components/product/product-media'
 import { ProductVisual } from '@/components/product/product-visual'
 import { Reveal } from '@/components/ui/reveal'
 
@@ -57,8 +58,10 @@ export function CategoryShowcase({ categories, locale, dict }: { categories: Cat
                 {locale === 'ar' ? <ArrowLeft size={18} aria-hidden /> : <ArrowRight size={18} aria-hidden />}
               </span>
             </div>
-            <div aria-hidden className="absolute -bottom-10 -end-10 h-56 w-56 opacity-90 transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:-translate-y-3 group-hover:scale-105">
-              <ProductVisual visual={c.visual} size="thumb" className="h-full w-full rounded-full" />
+            <div aria-hidden className={`absolute -bottom-10 -end-10 ${c.image_path ? 'h-48 w-48 lg:h-40 lg:w-40' : 'h-56 w-56'} opacity-90 transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:-translate-y-3 group-hover:scale-105`}>
+              {c.image_path
+                ? <div className="relative h-full w-full overflow-hidden rounded-full ring-1 ring-line"><ProductMedia image={c.image_path} visual={c.visual} alt="" sizes="224px" /></div>
+                : <ProductVisual visual={c.visual} size="thumb" className="h-full w-full rounded-full" />}
             </div>
           </Link>
         </Reveal>

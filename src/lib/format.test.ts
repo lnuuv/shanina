@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { businessDate, daysUntil, displayPhone, formatMoney, normalizePhone } from './format'
+import { businessDate, daysUntil, displayPhone, formatMoney, looksLikePhone, normalizePhone, weightLabel, weightPrice } from './format'
 
 describe('normalizePhone (mirrors public.normalize_phone)', () => {
   it.each([
@@ -36,4 +36,28 @@ describe('businessDate (Asia/Amman, UTC+3)', () => {
     expect(daysUntil('2026-12-04', now)).toBe(-1)
     expect(daysUntil('2026-12-12', now)).toBe(7)
   })
+})
+
+describe('weightPrice (mirrors internal.price_item rounding)', () => {
+  it.each([
+    [5, 500, 2.5],
+    [4, 250, 1],
+    [4.75, 333, 1.582],
+    [10, 1000, 10],
+    [2.7, 50, 0.135],
+  ])('%s JD/kg × %s g = %s', (perKg, g, out) => expect(weightPrice(perKg, g)).toBe(out))
+})
+
+describe('weightLabel', () => {
+  it.each([
+    [250, 'ar', '250 غرام'], [250, 'en', '250 g'],
+    [1000, 'ar', '1 كيلو'], [1500, 'en', '1.5 kg'], [20000, 'en', '20 kg'],
+  ] as const)('%s g (%s) → %s', (g, l, out) => expect(weightLabel(g, l)).toBe(out))
+})
+
+describe('looksLikePhone', () => {
+  it.each([
+    ['0791234567', true], ['+962 79 123 4567', true], ['٠٧٩١٢٣٤٥٦٧', true],
+    ['12345', false], ['', false], [null, false], ['1234567890123456', false],
+  ])('%s → %s', (p, ok) => expect(looksLikePhone(p)).toBe(ok))
 })
