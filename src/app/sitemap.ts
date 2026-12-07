@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...entry('/about', { priority: 0.5 }),
     ...entry('/contact', { priority: 0.5 }),
     ...entry('/track', { priority: 0.3 }),
+    ...entry('/credits', { priority: 0.1 }),
     ...categories.flatMap((c) => entry(`/shop?category=${encodeURIComponent(c.slug)}`, { priority: 0.7 })),
     ...products.flatMap((p) => entry(`/product/${encodeURIComponent(p.slug)}`, { lastModified: p.updated_at, priority: 0.8 })),
   ]

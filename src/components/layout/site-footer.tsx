@@ -75,7 +75,7 @@ export function SiteFooter({ locale, dict, settings, categories }: { locale: Loc
       </div>
       <div className="border-t border-white/10">
         <div className="container-x flex flex-col items-start justify-between gap-2 py-6 pb-[calc(var(--bottom-nav-h)+1.5rem)] text-xs text-cream-100/60 sm:flex-row sm:items-center md:pb-6">
-          <p>© {year} {name}. {dict.footer.rights}</p>
+          <p>© {year} {name}. {dict.footer.rights} <Link className="link-underline ms-2" href={href(locale, '/credits')}>{dict.footer.credits}</Link></p>
           {settings.payment?.cash_enabled && <p>{dict.footer.payment}</p>}
         </div>
       </div>
