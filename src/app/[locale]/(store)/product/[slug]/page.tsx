@@ -74,7 +74,7 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/produ
           </ol>
         </nav>
         <VariantImageProvider initial={(product.variants.find((v) => v.is_default && v.in_stock) ?? product.variants.find((v) => v.in_stock) ?? product.variants[0])?.image_path ?? null}>
-        <div className="grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+        <div className="grid gap-8 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-16">
           <ProductGallery images={images} visual={product.visual} alt={name} label={dict.product.gallery} />
           <div className="lg:sticky lg:top-[calc(var(--header-h)+24px)] lg:self-start lg:pt-6">
             <p className="eyebrow mb-4">{pick(product.category, 'name', locale)}{size ? ` · ${size}` : ''}</p>

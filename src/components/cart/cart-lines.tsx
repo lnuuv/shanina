@@ -5,7 +5,7 @@ import { quoteLineFor, useCart } from './cart-context'
 import { QuantityStepper } from './quantity'
 import { useLocale } from '@/components/providers/locale'
 import { ProductMedia } from '@/components/product/product-media'
-import { errorMessage, fmt } from '@/lib/i18n'
+import { errorMessage, fmt, plural } from '@/lib/i18n'
 import { formatMoney } from '@/lib/format'
 import { href, pick } from '@/lib/i18n/config'
 
@@ -56,14 +56,16 @@ export function CartLines({ compact = false, onNavigate }: { compact?: boolean; 
 }
 
 export function CartSummary({ onCheckout }: { onCheckout?: () => void }) {
-  const { items, quote, quoteError, quoting, count } = useCart()
+  const { items, quote, quoteError, quoting, count, minOrder } = useCart()
   const { locale, dict, currency } = useLocale()
   const hasErrors = quote?.lines.some((l) => !l.ok)
-  const canCheckout = !!quote && !hasErrors && !quoting
+  // Below every minimum there is no way to order yet: say how much is left instead of a dead button.
+  const left = quote && !quoting && minOrder > 0 ? Math.max(0, minOrder - quote.subtotal) : 0
+  const canCheckout = !!quote && !hasErrors && !quoting && left === 0
   return (
     <div className="space-y-3">
       <div className="flex items-baseline justify-between">
-        <span className="text-ink-soft">{dict.cart.subtotal} <span className="text-sm text-muted">({count === 1 ? dict.cart.itemsOne : fmt(dict.cart.items, { n: count })})</span></span>
+        <span className="text-ink-soft">{dict.cart.subtotal} <span className="text-sm text-muted">({plural(locale, dict.cart.items, count)})</span></span>
         <span className="num text-lg font-semibold">{quote ? formatMoney(quote.subtotal, locale, currency) : quoting ? '…' : formatMoney(items.reduce((s, i) => s + i.price * i.quantity, 0), locale, currency)}</span>
       </div>
       <div className="flex items-baseline justify-between text-sm text-muted">
@@ -72,6 +74,12 @@ export function CartSummary({ onCheckout }: { onCheckout?: () => void }) {
       {quoting && <p className="text-sm text-muted" aria-live="polite">{dict.cart.checking}</p>}
       {hasErrors && <p className="rounded-[var(--radius-md)] bg-danger-soft p-3 text-sm text-danger" role="alert">{dict.cart.changed}</p>}
       {quoteError && <p className="rounded-[var(--radius-md)] bg-danger-soft p-3 text-sm text-danger" role="alert">{errorMessage(dict, quoteError)}</p>}
+      {left > 0 && (
+        <div role="status" className="rounded-[var(--radius-md)] border border-warning/40 bg-warning-soft p-3 text-sm">
+          <p className="font-semibold">{fmt(dict.cart.minLeft, { amount: formatMoney(left, locale, currency), min: formatMoney(minOrder, locale, currency) })}</p>
+          <Link href={href(locale, '/shop')} onClick={onCheckout} className="mt-1.5 inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">{dict.cart.keepShopping}</Link>
+        </div>
+      )}
       <Link href={href(locale, '/checkout')} onClick={onCheckout} aria-disabled={!canCheckout}
         className={`btn btn-primary btn-lg w-full ${canCheckout ? '' : 'pointer-events-none opacity-50'}`}>
         {dict.actions.checkout}

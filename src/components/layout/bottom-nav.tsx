@@ -6,7 +6,7 @@ import { useCart } from '@/components/cart/cart-context'
 import { useLocale } from '@/components/providers/locale'
 import { href } from '@/lib/i18n/config'
 
-/** Mobile-only bottom navigation: Home · Shop · Cart · Track · More */
+/** Bottom navigation for phones and tablets (below lg, where the header links are hidden): Home · Shop · Cart · Track · More */
 export function BottomNav() {
   const { locale, dict } = useLocale()
   const { count, ready } = useCart()
@@ -19,7 +19,7 @@ export function BottomNav() {
     { href: '/more', label: dict.nav.more, icon: MoreHorizontal },
   ]
   return (
-    <nav aria-label={dict.nav.mobile} className="fixed inset-x-0 bottom-0 z-[var(--z-bottom-nav)] border-t border-line bg-[color-mix(in_oklab,var(--surface)_88%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+    <nav aria-label={dict.nav.mobile} className="fixed inset-x-0 bottom-0 z-[var(--z-bottom-nav)] border-t border-line bg-[color-mix(in_oklab,var(--surface)_88%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
       <ul className="grid h-[var(--bottom-nav-h)] grid-cols-5">
         {items.map(({ href: h, label, icon: Icon, exact, badge }) => {
           const target = href(locale, h || '/')

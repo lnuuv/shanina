@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ar } from './dictionaries/ar'
 import { en } from './dictionaries/en'
-import { errorMessage, fmt } from './index'
+import { errorMessage, fmt, plural } from './index'
 
 function keys(o: unknown, prefix = ''): string[] {
   if (typeof o !== 'object' || o === null) return [prefix]
@@ -10,7 +10,9 @@ function keys(o: unknown, prefix = ''): string[] {
 }
 
 describe('dictionaries', () => {
-  it('Arabic and English have exactly the same keys', () => expect(keys(ar).sort()).toEqual(keys(en).sort()))
+  // Plural texts are the exception: Arabic has more count forms (zero/two/few/many) than English.
+  const arOnlyForm = /\.(zero|two|few|many)$/
+  it('Arabic and English have exactly the same keys', () => expect(keys(ar).filter((k) => !arOnlyForm.test(k)).sort()).toEqual(keys(en).sort()))
   it('no empty strings', () => {
     const empty = (o: unknown): boolean => typeof o === 'string' ? o.trim() === '' : typeof o === 'object' && o !== null && Object.values(o).some(empty)
     expect(empty(ar)).toBe(false)
@@ -28,4 +30,19 @@ describe('fmt / errorMessage', () => {
   it('fills placeholders', () => expect(fmt('Only {n} left', { n: 3 })).toBe('Only 3 left'))
   it('maps database error keys', () => expect(errorMessage(en, 'out_of_stock')).toBe(en.errors.out_of_stock))
   it('falls back to a generic message', () => expect(errorMessage(ar, 'something_new')).toBe(ar.errors.generic))
+})
+
+describe('plural', () => {
+  it('uses Arabic count forms', () => {
+    expect(plural('ar', ar.shop.results, 1)).toBe('منتج واحد')
+    expect(plural('ar', ar.shop.results, 2)).toBe('منتجان')
+    expect(plural('ar', ar.shop.results, 6)).toBe('6 منتجات')
+    expect(plural('ar', ar.shop.results, 11)).toBe('11 منتجًا')
+    expect(plural('ar', ar.shop.results, 100)).toBe('100 منتج')
+    expect(plural('ar', ar.cart.items, 3)).toBe('3 قطع')
+  })
+  it('uses English one/other', () => {
+    expect(plural('en', en.shop.results, 1)).toBe('1 product')
+    expect(plural('en', en.shop.results, 6)).toBe('6 products')
+  })
 })

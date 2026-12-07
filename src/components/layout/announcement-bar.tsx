@@ -49,7 +49,7 @@ export function AnnouncementBar({ items }: { items: Announcement[] }) {
       <div className="container-x flex min-h-9 items-center justify-center gap-3 py-1.5 text-center text-[0.8rem] font-medium tracking-wide">
         <span aria-live="polite">{a.href ? <Link href={href(locale, a.href)} className="link-underline">{inner}</Link> : inner}</span>
         <button type="button" onClick={() => dismiss(signature)}
-          className="absolute end-2 grid h-8 w-8 place-items-center rounded-full opacity-70 transition hover:bg-white/10 hover:opacity-100" aria-label={dict.announcement.dismiss}>
+          className="absolute end-2 grid h-8 w-8 place-items-center rounded-full opacity-70 transition before:absolute before:-inset-1.5 before:content-[''] hover:bg-white/10 hover:opacity-100" aria-label={dict.announcement.dismiss}>
           <X size={15} aria-hidden />
         </button>
       </div>

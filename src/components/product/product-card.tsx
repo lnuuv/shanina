@@ -15,7 +15,7 @@ export function ProductCard({ product, locale, dict, priority, rank }: { product
     <article className="group relative flex flex-col">
       {/* Pointer shortcut only: keyboard and screen-reader users reach the product through the title link. */}
       <Link href={href(locale, `/product/${product.slug}`)} className="relative block overflow-hidden rounded-[var(--radius-lg)] bg-surface-2" tabIndex={-1} aria-hidden>
-        <div className="relative aspect-[4/5] transition-transform duration-[900ms] ease-[var(--ease-out-soft)] group-hover:scale-[1.035] motion-reduce:transform-none">
+        <div className="relative aspect-square transition-transform duration-[900ms] ease-[var(--ease-out-soft)] group-hover:scale-[1.035] motion-reduce:transform-none">
           <ProductMedia image={product.image_path} visual={product.visual} alt={name} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" priority={priority} />
         </div>
         {/* a cream veil that rises on hover, like milk filling the glass */}
@@ -32,8 +32,8 @@ export function ProductCard({ product, locale, dict, priority, rank }: { product
         <h3 className="font-display text-lg leading-snug">
           <Link href={href(locale, `/product/${product.slug}`)} className="link-underline">{name}</Link>
         </h3>
-        <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-          <Price value={product.has_variants ? product.price_from : product.price} compareAt={product.compare_at_price} from={product.has_variants && product.price_from !== product.price} perKg={product.sell_by_weight} className="text-[0.95rem] font-semibold" />
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">
+          <Price value={product.has_variants ? product.price_from : product.price} compareAt={product.compare_at_price} from={product.has_variants && product.price_from !== product.price} perKg={product.sell_by_weight} className="whitespace-nowrap text-[0.95rem] font-semibold" />
           <QuickAdd product={product} className="max-sm:!px-3" />
         </div>
       </div>
@@ -44,7 +44,7 @@ export function ProductCard({ product, locale, dict, priority, rank }: { product
 export function ProductCardSkeleton() {
   return (
     <div aria-hidden>
-      <div className="skeleton aspect-[4/5] rounded-[var(--radius-lg)]" />
+      <div className="skeleton aspect-square rounded-[var(--radius-lg)]" />
       <div className="skeleton mt-4 h-3 w-1/3" />
       <div className="skeleton mt-2 h-5 w-2/3" />
       <div className="skeleton mt-4 h-9 w-full rounded-full" />

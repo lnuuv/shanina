@@ -90,7 +90,7 @@ export function OrderView({ order, locale, dict, idPrefix = '' }: { order: Publi
           )}
           {order.delivery.address && (
             <div className="flex justify-between gap-4"><span className="text-muted">{dict.track.delivery}</span>
-              <span className="text-end">{[locale === 'ar' ? order.delivery.zone_name_ar : order.delivery.zone_name_en, order.delivery.area, order.delivery.address].filter(Boolean).join(locale === 'ar' ? '، ' : ', ')}</span></div>
+              <span className="text-end">{[...new Set([locale === 'ar' ? order.delivery.zone_name_ar : order.delivery.zone_name_en, order.delivery.area, order.delivery.address].map((x) => x?.trim()).filter(Boolean))].join(locale === 'ar' ? '، ' : ', ')}</span></div>
           )}
           <p className="flex justify-between gap-4"><span className="text-muted">{dict.track.updated}</span><span className="num">{formatDateTime(order.updated_at, locale)}</span></p>
         </div>

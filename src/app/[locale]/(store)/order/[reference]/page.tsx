@@ -10,8 +10,18 @@ import { DEFAULT_CURRENCY, formatMoney } from '@/lib/format'
 import { OrderView } from '@/components/orders/order-view'
 import { ClearCart } from '@/components/cart/clear-cart'
 import { CopyButton } from '@/components/ui/copy-button'
+import { getStoreConfig } from '@/lib/data/catalog'
+import { brandName } from '@/lib/seo'
 
-export const metadata: Metadata = { robots: { index: false, follow: false } }
+/** The tab names the order, so a customer with several open can tell them apart. */
+export async function generateMetadata({ params }: PageProps<'/[locale]/order/[reference]'>): Promise<Metadata> {
+  const { locale, reference } = await params
+  const robots = { index: false, follow: false }
+  if (!isLocale(locale)) return { robots }
+  const ref = decodeURIComponent(reference).toUpperCase().slice(0, 40)
+  const brand = brandName((await getStoreConfig())?.settings, locale)
+  return { title: `${getDictionary(locale).confirmation.reference} ${ref} — ${brand}`, robots }
+}
 
 export default async function OrderPage({ params, searchParams }: PageProps<'/[locale]/order/[reference]'>) {
   const { locale, reference: raw } = await params

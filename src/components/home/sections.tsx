@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import type { Dictionary } from '@/lib/i18n'
-import { fmt } from '@/lib/i18n'
+import { plural } from '@/lib/i18n'
 import { href, pick, type Locale } from '@/lib/i18n/config'
 import { formatDate, formatMoney, type CurrencySettings } from '@/lib/format'
 import type { Category, ProductCard as Card, Promotion, StoreSettings } from '@/lib/types'
@@ -33,7 +33,7 @@ export function ProductRail({ products, locale, dict, ranked }: { products: Card
   return (
     <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-12 sm:overflow-visible sm:px-0 lg:grid-cols-4">
       {products.map((p, i) => (
-        <Reveal as="li" key={p.id} delay={Math.min(i, 4) * 0.07} className="w-[68vw] shrink-0 snap-start sm:w-auto">
+        <Reveal as="li" key={p.id} delay={Math.min(i, 3) * 0.04} className="w-[68vw] shrink-0 snap-start sm:w-auto">
           <ProductCard product={p} locale={locale} dict={dict} rank={ranked ? p.rank : undefined} />
         </Reveal>
       ))}
@@ -43,22 +43,22 @@ export function ProductRail({ products, locale, dict, ranked }: { products: Card
 
 export function CategoryShowcase({ categories, locale, dict }: { categories: Category[]; locale: Locale; dict: Dictionary }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+    <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
       {categories.map((c, i) => (
-        <Reveal as="li" key={c.id} delay={i * 0.06}>
-          <Link href={href(locale, `/shop?category=${c.slug}`)} className="group relative flex h-full min-h-[300px] flex-col justify-between overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface p-6 transition-colors duration-500 hover:border-line-strong">
+        <Reveal as="li" key={c.id} delay={(i % 4) * 0.04}>
+          <Link href={href(locale, `/shop?category=${c.slug}`)} className="group relative flex h-full min-h-[210px] flex-col justify-between overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface p-4 transition-colors sm:min-h-[300px] sm:p-6 duration-500 hover:border-line-strong">
             <div className="relative z-10">
               <p className="num text-sm text-muted">{String(i + 1).padStart(2, '0')}</p>
-              <h3 className="mt-2 font-display text-3xl">{pick(c, 'name', locale)}</h3>
-              {pick(c, 'description', locale) && <p className="mt-2 max-w-[24ch] text-sm text-ink-soft">{pick(c, 'description', locale)}</p>}
+              <h3 className="mt-2 font-display text-xl leading-tight sm:text-3xl">{pick(c, 'name', locale)}</h3>
+              {pick(c, 'description', locale) && <p className="mt-2 max-w-[24ch] text-sm text-ink-soft max-sm:hidden">{pick(c, 'description', locale)}</p>}
             </div>
             <div className="relative z-10 flex items-center justify-between text-sm">
-              <span className="text-muted">{fmt(dict.shop.productsCount, { n: c.product_count })}</span>
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-ink text-bg transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-110 group-hover:-rotate-45 rtl:group-hover:rotate-45">
+              <span className="text-muted">{plural(locale, dict.shop.productsCount, c.product_count)}</span>
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-bg transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-110 group-hover:-rotate-45 rtl:group-hover:rotate-45 sm:h-10 sm:w-10">
                 {locale === 'ar' ? <ArrowLeft size={18} aria-hidden /> : <ArrowRight size={18} aria-hidden />}
               </span>
             </div>
-            <div aria-hidden className={`absolute -bottom-10 -end-10 ${c.image_path ? 'h-48 w-48 lg:h-40 lg:w-40' : 'h-56 w-56'} opacity-90 transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:-translate-y-3 group-hover:scale-105`}>
+            <div aria-hidden className={`absolute -bottom-8 -end-8 sm:-bottom-10 sm:-end-10 ${c.image_path ? 'h-28 w-28 sm:h-48 sm:w-48 lg:h-40 lg:w-40' : 'h-32 w-32 sm:h-56 sm:w-56'} opacity-90 transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:-translate-y-3 group-hover:scale-105`}>
               {c.image_path
                 ? <div className="relative h-full w-full overflow-hidden rounded-full ring-1 ring-line"><ProductMedia image={c.image_path} visual={c.visual} alt="" sizes="224px" /></div>
                 : <ProductVisual visual={c.visual} size="thumb" className="h-full w-full rounded-full" />}
@@ -106,7 +106,7 @@ export function StoryBlock({ settings, locale, dict }: { settings: StoreSettings
           <p className="eyebrow !text-honey-500">{dict.home.storyEyebrow}</p>
           {since && <p className="num mt-4 font-display text-7xl md:text-8xl">{since}</p>}
         </Reveal>
-        <Reveal delay={0.1} className="max-w-3xl">
+        <Reveal className="max-w-3xl">
           <h2 className="font-display text-[length:var(--text-display-md)] leading-[1.1]">{locale === 'ar' ? story.title_ar : story.title_en}</h2>
           <p className="mt-6 text-lg leading-relaxed text-cream-100/80 md:text-xl">{locale === 'ar' ? story.body_ar : story.body_en}</p>
           <Link href={href(locale, '/about')} className="btn btn-accent mt-8">{dict.home.storyCta}</Link>
@@ -120,7 +120,7 @@ export function HowItWorks({ dict }: { dict: Dictionary }) {
   return (
     <ol className="grid gap-px overflow-hidden rounded-[var(--radius-xl)] border border-line bg-line md:grid-cols-3">
       {dict.home.how.map((step, i) => (
-        <Reveal as="li" key={step.title} delay={i * 0.08} className="bg-surface p-8">
+        <Reveal as="li" key={step.title} delay={i * 0.05} className="bg-surface p-8">
           <span className="num font-display text-5xl text-accent">{i + 1}</span>
           <h3 className="mt-6 font-display text-2xl">{step.title}</h3>
           <p className="mt-2 text-ink-soft">{step.body}</p>
@@ -136,7 +136,7 @@ export function Values({ dict, cash }: { dict: Dictionary; cash: boolean }) {
   return (
     <ul className="grid gap-10 md:grid-cols-3">
       {values.map((v, i) => (
-        <Reveal as="li" key={v.title} delay={i * 0.08} className="border-t border-line-strong pt-6">
+        <Reveal as="li" key={v.title} delay={i * 0.05} className="border-t border-line-strong pt-6">
           <h3 className="font-display text-xl">{v.title}</h3>
           <p className="mt-2 text-ink-soft">{v.body}</p>
         </Reveal>

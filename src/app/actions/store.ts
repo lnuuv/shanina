@@ -92,9 +92,10 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     payload, p_user_id: user.id, p_client_ip: await clientIp(),
   })
   if (error) return { error: dbErrorKey(error) }
-  // First order from an account without a phone: remember the details for next time.
-  await (await createClient()).from('profiles').update({ full_name: f.name, phone: f.phone })
-    .eq('id', user.id).is('phone', null).then(() => null, () => null)
+  // Remember the name and phone for the next checkout, without overwriting what the customer saved.
+  const sb = await createClient()
+  await sb.from('profiles').update({ phone: f.phone }).eq('id', user.id).is('phone', null).then(() => null, () => null)
+  await sb.from('profiles').update({ full_name: f.name }).eq('id', user.id).is('full_name', null).then(() => null, () => null)
   const ref = (data as { reference: string }).reference
   await rememberOrder(ref, f.phone)
   redirect(`/${locale}/order/${encodeURIComponent(ref)}?placed=1`)

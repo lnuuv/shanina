@@ -1,16 +1,17 @@
 'use client'
-import { useActionState, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AlertCircle, ArrowLeft, Banknote, Loader2, Lock, ShoppingBag, Tag, X } from 'lucide-react'
 import { placeOrder, quoteCart, type CheckoutState } from '@/app/actions/store'
 import { linePayload, useCart } from '@/components/cart/cart-context'
 import { useLocale } from '@/components/providers/locale'
 import { ProductMedia } from '@/components/product/product-media'
-import { errorMessage, fmt } from '@/lib/i18n'
+import { errorMessage, fmt, plural } from '@/lib/i18n'
 import { formatMoney } from '@/lib/format'
 import { href, pick } from '@/lib/i18n/config'
 import type { PaymentMethod } from '@/lib/payments'
 import type { OrderType, Quote, StoreSettings, Zone } from '@/lib/types'
+import { loadCheckoutDraft, saveCheckoutDraft, type CheckoutDraft } from './draft'
 
 function newRequestId() {
   const c: Crypto = globalThis.crypto
@@ -31,11 +32,25 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrder, null)
   // One id per checkout attempt: a double click or a retried request cannot create two orders.
   const [requestId] = useState(newRequestId)
-  const [orderType, setOrderType] = useState(orderTypes[0]?.key ?? '')
-  const [zoneId, setZoneId] = useState('')
-  const [codeInput, setCodeInput] = useState('')
-  const [code, setCode] = useState('')
-  const [phone, setPhone] = useState(profile?.phone ?? '')
+  // Every field is controlled and mirrored to sessionStorage: a server error or a trip back to the
+  // shop never empties the form. (The form renders only after hydration, so reading storage here is safe.)
+  const [draft, setDraft] = useState<CheckoutDraft>(() => {
+    const saved = typeof window === 'undefined' ? {} : loadCheckoutDraft()
+    return {
+      name: saved.name || profile?.name || '', phone: saved.phone || profile?.phone || '', email: saved.email || userEmail || '',
+      orderType: orderTypes.some((t) => t.key === saved.orderType) ? saved.orderType! : orderTypes[0]?.key ?? '',
+      zoneId: zones.some((z) => z.id === saved.zoneId) ? saved.zoneId! : '',
+      area: saved.area ?? '', line1: saved.line1 ?? '', directions: saved.directions ?? '', notes: saved.notes ?? '',
+      payment: methods.includes(saved.payment as PaymentMethod) ? saved.payment! : methods[0] ?? '', code: saved.code ?? '',
+    }
+  })
+  useEffect(() => { saveCheckoutDraft(draft) }, [draft])
+  const set = <K extends keyof CheckoutDraft>(k: K, v: CheckoutDraft[K]) => setDraft((d) => ({ ...d, [k]: v }))
+  const bind = (k: keyof CheckoutDraft) => ({
+    value: draft[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(k, e.target.value),
+  })
+  const { orderType, zoneId, code, phone } = draft
+  const [codeInput, setCodeInput] = useState(draft.code)
   const [result, setResult] = useState<{ for: object; quote: Quote | null; error: string | null } | null>(null)
   const errorRef = useRef<HTMLDivElement>(null)
 
@@ -85,9 +100,27 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
     && (!zoneRequired || !!zoneId) && !!orderType
   const fee = quote?.fee ?? 0
   const err = state?.error
+  const minOrder = quote?.fulfilment.min_order ?? 0
+  const belowMin = !!quote?.below_min_order && minOrder > 0
+  // Why the confirm button is off, said next to it rather than left for the customer to guess.
+  const why = paused || methods.length === 0 || !orderType ? null
+    : quoting || !quote ? dict.checkout.whyChecking
+    : lineErrors ? dict.checkout.whyLines
+    : zoneRequired && !zoneId ? dict.checkout.whyZone
+    : belowMin ? dict.checkout.whyMin
+    : null
+
+  // Submitting through a transition, not the form's action prop, keeps React from resetting the
+  // form when the server answers with an error.
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!canPlace) return
+    const data = new FormData(e.currentTarget)
+    startTransition(() => action(data))
+  }
 
   return (
-    <form action={action} className="grid gap-10 lg:grid-cols-[1fr_420px] lg:gap-14" noValidate={false}>
+    <form onSubmit={onSubmit} className="grid gap-10 lg:grid-cols-[1fr_420px] lg:gap-14">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="client_request_id" value={requestId} />
       <input type="hidden" name="items" value={JSON.stringify(payload)} />
@@ -106,14 +139,14 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
             {profile?.name || profile?.phone ? ` · ${dict.checkout.profileHint}` : ''}</p>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label={dict.checkout.name} error={state?.field === 'name' ? errorMessage(dict, err) : undefined}>
-              {(p) => <input {...p} name="name" required maxLength={100} autoComplete="name" defaultValue={profile?.name ?? ''} className="input" />}
+              {(p) => <input {...p} name="name" required maxLength={100} autoComplete="name" {...bind('name')} className="input" />}
             </Field>
             <Field label={dict.checkout.phone} hint={dict.checkout.phoneHint} error={state?.field === 'phone' || err === 'invalid_phone' ? errorMessage(dict, 'invalid_phone') : undefined}>
               {(p) => <input {...p} name="phone" type="tel" inputMode="tel" required minLength={6} maxLength={40} autoComplete="tel" dir="ltr" placeholder="07X XXX XXXX"
-                className="input num text-start rtl:text-end" value={phone} onChange={(e) => setPhone(e.target.value)} />}
+                className="input num text-start rtl:text-end" {...bind('phone')} />}
             </Field>
             <Field label={dict.checkout.email} className="sm:col-span-2" error={state?.field === 'email' ? errorMessage(dict, 'invalid_email') : undefined}>
-              {(p) => <input {...p} name="email" type="email" maxLength={254} autoComplete="email" dir="ltr" defaultValue={userEmail ?? ''} className="input text-start rtl:text-end" />}
+              {(p) => <input {...p} name="email" type="email" maxLength={254} autoComplete="email" dir="ltr" {...bind('email')} className="input text-start rtl:text-end" />}
             </Field>
           </div>
         </Section>
@@ -125,7 +158,7 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
               <div className="grid gap-3 sm:grid-cols-2">
                 {orderTypes.map((t) => (
                   <label key={t.key} className="cursor-pointer">
-                    <input type="radio" name="order_type" value={t.key} checked={orderType === t.key} onChange={() => setOrderType(t.key)} className="peer sr-only" />
+                    <input type="radio" name="order_type" value={t.key} checked={orderType === t.key} onChange={() => set('orderType', t.key)} className="peer sr-only" />
                     <span className="flex h-full items-center justify-between rounded-[var(--radius-md)] border border-line-strong p-4 transition peer-checked:border-brand peer-checked:bg-brand-soft peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--focus)]">
                       <span className="font-semibold">{pick(t, 'name', locale)}</span>
                     </span>
@@ -142,7 +175,7 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
               {zones.length > 0 ? (
                 <Field label={dict.checkout.zone} className="sm:col-span-2" error={err === 'zone_required' || err === 'invalid_zone' || err === 'below_min_order' ? errorMessage(dict, err) : undefined}>
                   {(p) => (
-                    <select {...p} name="zone_id" required value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="input">
+                    <select {...p} name="zone_id" required value={zoneId} onChange={(e) => set('zoneId', e.target.value)} className="input">
                       <option value="" disabled>{dict.checkout.zonePlaceholder}</option>
                       {zones.map((z) => (
                         <option key={z.id} value={z.id}>
@@ -155,18 +188,18 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
                 </Field>
               ) : <p className="text-sm text-muted sm:col-span-2">{dict.checkout.noZones}</p>}
               <Field label={dict.checkout.area}>
-                {(p) => <input {...p} name="area" maxLength={120} autoComplete="address-level3" className="input" />}
+                {(p) => <input {...p} name="area" maxLength={120} autoComplete="address-level3" {...bind('area')} className="input" />}
               </Field>
               <Field label={dict.checkout.address} error={err === 'address_required' ? errorMessage(dict, err) : undefined}>
-                {(p) => <input {...p} name="line1" required maxLength={300} autoComplete="street-address" className="input" />}
+                {(p) => <input {...p} name="line1" required maxLength={300} autoComplete="street-address" {...bind('line1')} className="input" />}
               </Field>
               <Field label={dict.checkout.directions} hint={dict.checkout.directionsHint} className="sm:col-span-2">
-                {(p) => <input {...p} name="directions" maxLength={300} className="input" />}
+                {(p) => <input {...p} name="directions" maxLength={300} {...bind('directions')} className="input" />}
               </Field>
             </div>
           )}
           <Field label={dict.checkout.notes} className="mt-5">
-            {(p) => <textarea {...p} name="notes" maxLength={500} rows={3} className="input min-h-24 py-3" />}
+            {(p) => <textarea {...p} name="notes" maxLength={500} rows={3} {...bind('notes')} className="input min-h-24 py-3" />}
           </Field>
         </Section>
 
@@ -174,9 +207,9 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
           {methods.length === 0 ? <p className="text-danger">{dict.errors.payment_method_unavailable}</p> : (
             <fieldset className="grid gap-3">
               <legend className="sr-only">{dict.checkout.payment}</legend>
-              {methods.map((m, i) => (
+              {methods.map((m) => (
                 <label key={m} className="cursor-pointer">
-                  <input type="radio" name="payment_method" value={m} defaultChecked={i === 0} className="peer sr-only" />
+                  <input type="radio" name="payment_method" value={m} checked={draft.payment === m} onChange={() => set('payment', m)} className="peer sr-only" />
                   <span className="flex items-center gap-4 rounded-[var(--radius-md)] border border-line-strong p-4 transition peer-checked:border-brand peer-checked:bg-brand-soft peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--focus)]">
                     <span className="grid h-11 w-11 place-items-center rounded-full bg-surface text-brand"><Banknote size={20} aria-hidden /></span>
                     <span><span className="block font-semibold">{dict.checkout.cash}</span><span className="text-sm text-muted">{dict.checkout.cashHint}</span></span>
@@ -203,7 +236,7 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{name}</span>
-                    {(item.variant_name_en || line?.options?.length) && <span className="block truncate text-xs text-muted">{[pick(item, 'variant_name', locale), ...(line?.options ?? []).map((o) => pick(o, 'name', locale))].filter(Boolean).join(' · ')}</span>}
+                    {!!(item.variant_name_en || line?.options?.length) && <span className="block truncate text-xs text-muted">{[pick(item, 'variant_name', locale), ...(line?.options ?? []).map((o) => pick(o, 'name', locale))].filter(Boolean).join(' · ')}</span>}
                     {line && !line.ok && <span className="block text-xs text-danger">{line.error === 'out_of_stock' && line.available != null ? fmt(dict.cart.available, { n: line.available }) : errorMessage(dict, line.error)}</span>}
                   </span>
                   <span className="num text-sm font-semibold">{line?.ok ? formatMoney(line.line_total, locale, currency) : '—'}</span>
@@ -223,12 +256,12 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
               <Tag size={16} aria-hidden className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-muted" />
               <input value={codeInput} onChange={(e) => setCodeInput(e.target.value.toUpperCase())} placeholder={dict.checkout.discountCode}
                 className="input num !min-h-11 !ps-10 uppercase" maxLength={40} autoComplete="off"
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setCode(codeInput.trim()) } }} />
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); set('code', codeInput.trim()) } }} />
             </label>
             {code ? (
-              <button type="button" className="btn btn-secondary btn-sm !min-h-11" onClick={() => { setCode(''); setCodeInput('') }} aria-label={dict.actions.clear}><X size={16} aria-hidden /></button>
+              <button type="button" className="btn btn-secondary btn-sm !min-h-11" onClick={() => { set('code', ''); setCodeInput('') }} aria-label={dict.actions.clear}><X size={16} aria-hidden /></button>
             ) : (
-              <button type="button" className="btn btn-secondary btn-sm !min-h-11" onClick={() => setCode(codeInput.trim())} disabled={!codeInput.trim()}>{dict.actions.apply}</button>
+              <button type="button" className="btn btn-secondary btn-sm !min-h-11" onClick={() => set('code', codeInput.trim())} disabled={!codeInput.trim()}>{dict.actions.apply}</button>
             )}
           </div>
           {code && quote?.discount.error && <p className="-mt-2 text-sm text-danger" role="alert">{errorMessage(dict, quote.discount.error)}</p>}
@@ -248,18 +281,24 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
             </div>
           </dl>
 
-          {quote?.below_min_order && quote.fulfilment.min_order ? (
-            <p className="text-sm text-warning">{fmt(dict.cart.belowMin, { amount: formatMoney(quote.fulfilment.min_order, locale, currency) })}</p>
+          {belowMin && quote ? (
+            <div role="status" className="rounded-[var(--radius-md)] border border-warning/40 bg-warning-soft p-4">
+              <p className="font-semibold text-ink">{fmt(dict.cart.minLeft, {
+                amount: formatMoney(Math.max(0, minOrder - quote.subtotal), locale, currency), min: formatMoney(minOrder, locale, currency),
+              })}</p>
+              <Link href={href(locale, '/shop')} className="btn btn-secondary btn-sm mt-3">{dict.cart.keepShopping}</Link>
+            </div>
           ) : quote?.fulfilment.free_delivery_over && fee > 0 ? (
             <p className="text-sm text-muted">{fmt(dict.cart.freeOver, { amount: formatMoney(quote.fulfilment.free_delivery_over, locale, currency) })}</p>
           ) : null}
-          {quote?.fulfilment.estimated_minutes ? <p className="text-sm text-muted">{fmt(dict.checkout.minutes, { n: quote.fulfilment.estimated_minutes })}</p> : null}
+          {quote?.fulfilment.estimated_minutes ? <p className="text-sm text-muted">{plural(locale, dict.checkout.minutes, quote.fulfilment.estimated_minutes)}</p> : null}
           {quoteError && <p className="text-sm text-danger" role="alert">{errorMessage(dict, quoteError)}</p>}
 
           <button type="submit" disabled={!canPlace} className="btn btn-primary btn-lg w-full disabled:opacity-50">
             {pending ? <Loader2 size={19} className="animate-spin" aria-hidden /> : <Lock size={17} aria-hidden />}
             {pending ? dict.checkout.placing : dict.checkout.place}
           </button>
+          {why && !pending && <p className="text-center text-sm font-medium text-warning" aria-live="polite">{why}</p>}
           <p className="text-center text-xs text-muted">{dict.checkout.terms}</p>
         </div>
         <Link href={href(locale, '/cart')} className="btn btn-ghost mt-3 w-full">

@@ -7,8 +7,18 @@ import { getDictionary } from '@/lib/i18n'
 import { createClient } from '@/lib/supabase/server'
 import { OrderView } from '@/components/orders/order-view'
 import type { PublicOrder } from '@/lib/types'
+import { getStoreConfig } from '@/lib/data/catalog'
+import { brandName } from '@/lib/seo'
 
-export const metadata: Metadata = { robots: { index: false, follow: false } }
+/** The tab names the order, so a customer with several open can tell them apart. */
+export async function generateMetadata({ params }: PageProps<'/[locale]/account/orders/[reference]'>): Promise<Metadata> {
+  const { locale, reference } = await params
+  const robots = { index: false, follow: false }
+  if (!isLocale(locale)) return { robots }
+  const ref = decodeURIComponent(reference).toUpperCase().slice(0, 40)
+  const brand = brandName((await getStoreConfig())?.settings, locale)
+  return { title: `${getDictionary(locale).confirmation.reference} ${ref} — ${brand}`, robots }
+}
 
 export default async function AccountOrderPage({ params }: PageProps<'/[locale]/account/orders/[reference]'>) {
   const { locale, reference } = await params

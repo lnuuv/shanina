@@ -1,5 +1,9 @@
 // Storefront copy — English. Only interface language lives here; business facts (contact,
 // hours, fees, story) come from the database settings and are never written into the code.
+/** Count-dependent text: picked with plural() by the locale's plural rules ({n} is the count). */
+export type Plural = { zero?: string; one: string; two?: string; few?: string; many?: string; other: string }
+const plural = (forms: Plural) => forms
+
 export const en = {
   meta: { skip: 'Skip to content', langName: 'English', switchTo: 'العربية', switchToLabel: 'Switch to Arabic' },
   nav: {
@@ -19,12 +23,12 @@ export const en = {
   hero: {
     eyebrow: 'Marj Alhamam Dairy · since 1987',
     title: 'The dairy you know,\nnow at your door.',
-    lede: 'Browse our milk, laban, labneh and cheese, order in a minute and pay when it arrives.',
+    lede: 'Browse our cheese, labneh, olives and pantry staples, order in a minute and pay when it arrives.',
     scroll: 'Scroll',
     sceneLabel: 'A 3D glass bottle of milk with a flowing ribbon of milk',
   },
   home: {
-    categoriesTitle: 'From the dairy', categoriesLede: 'Find what your table needs today.',
+    categoriesTitle: 'From our store', categoriesLede: 'Find what your table needs today.',
     featuredTitle: 'Chosen for you', featuredLede: 'A selection from our dairy.',
     bestTitle: 'Most ordered', bestLede: 'Based on delivered orders in this store.',
     saleTitle: 'Special prices', newTitle: 'New in the store',
@@ -51,23 +55,24 @@ export const en = {
     related: 'You may also like', sku: 'Reference', required: 'Required', optional: 'Optional', upTo: 'Choose up to {n}',
     save: 'Save {amount}', priceNote: 'Final price is confirmed at checkout.', gallery: 'Product images', added: '{name} added to your cart',
     leftInStock: '{n} left',
-    perKg: 'per kg', weight: 'Weight', customWeight: 'Other weight', grams: 'g', weightHint: 'Enter the weight in grams (50 g to 20 kg).',
+    perKg: 'per kg', weight: 'Weight', customWeight: 'Other weight', grams: 'g', weightHint: 'Enter the weight in grams (50 g to 20 kg).', weightDigits: 'Type the weight in whole grams, with no decimal point or sign (e.g. 750).',
     pricePerKg: '{price} per kg', chooseWeight: 'Choose weight',
   },
   shop: {
-    title: 'Shop', lede: 'Everything from our dairy, in one place.', all: 'All products', searchPlaceholder: 'Search in Arabic or English…',
-    results: '{n} products', resultsOne: '1 product', noResults: 'No products match your search.', noResultsHint: 'Try another word or reset the filters.',
-    category: 'Category', availability: 'Availability', inStockOnly: 'In stock only', price: 'Price (JD)', min: 'Min', max: 'Max',
+    title: 'Shop', lede: 'Everything from our store, in one place.', all: 'All products', searchPlaceholder: 'Search in Arabic or English…',
+    results: plural({ one: '1 product', other: '{n} products' }), noResults: 'No products match your search.', noResultsHint: 'Try another word or reset the filters.',
+    category: 'Category', availability: 'Availability', inStockOnly: 'In stock only', price: 'Price (JD)', min: 'Min', max: 'Max', priceRange: 'The minimum price must not be above the maximum.',
     sort: 'Sort by', sorts: { featured: 'Featured', best_selling: 'Best selling', newest: 'Newest', price_asc: 'Price: low to high', price_desc: 'Price: high to low' },
     page: 'Page {n}', prev: 'Previous', next: 'Next', pagination: 'Pagination', emptyCatalog: 'The catalog is being prepared. Please check back soon.',
-    categoriesTitle: 'Categories', categoriesLede: 'Browse the dairy by family.', productsCount: '{n} products',
+    categoriesTitle: 'Categories', categoriesLede: 'Browse our products by family.', productsCount: plural({ one: '1 product', other: '{n} products' }),
   },
   cart: {
-    title: 'Your cart', empty: 'Your cart is empty', emptyHint: 'Start with the essentials — milk, laban, labneh.',
-    subtotal: 'Subtotal', delivery: 'Delivery', discount: 'Discount', total: 'Total', items: '{n} items', itemsOne: '1 item',
+    title: 'Your cart', empty: 'Your cart is empty', emptyHint: 'Start with the essentials — labneh, cheese, olives.',
+    subtotal: 'Subtotal', delivery: 'Delivery', discount: 'Discount', total: 'Total', items: plural({ one: '1 item', other: '{n} items' }),
     calculatedAtCheckout: 'Calculated at checkout', checking: 'Checking prices and stock…', changed: 'Some items changed. Please review your cart.',
     lineError: 'This item cannot be ordered as selected.', available: 'Only {n} available', note: 'Prices and stock are verified by the store.',
     belowMin: 'Minimum order for delivery is {amount}.', freeOver: 'Free delivery from {amount}.',
+    minLeft: 'Add {amount} more to reach the {min} minimum order.', keepShopping: 'Keep shopping',
   },
   checkout: {
     online: 'Online payment',
@@ -78,9 +83,11 @@ export const en = {
     directionsHint: 'A landmark, floor or apartment number.', notes: 'Order notes (optional)', payment: 'Payment',
     cash: 'Cash on delivery', cashHint: 'Pay when your order arrives.', discountCode: 'Discount code', summary: 'Order summary',
     place: 'Place order', placing: 'Placing your order…', terms: 'By placing the order you agree to be contacted about it by phone.',
-    paused: 'Ordering is paused right now.', closed: 'The store is closed at the moment.', minutes: '≈ {n} min', fee: 'Delivery fee',
+    paused: 'Ordering is paused right now.', closed: 'The store is closed at the moment.', minutes: plural({ one: '≈ 1 min', other: '≈ {n} min' }), fee: 'Delivery fee',
     free: 'Free', noZones: 'Delivery areas are being set up. Please contact the store.', backToCart: 'Back to cart',
     signedInAs: 'Signed in as {email}', guest: 'Sign in to place your order', profileHint: 'Filled in from your account — you can change it.',
+    whyZone: 'Choose your delivery area to place the order.', whyMin: 'You can place the order once you reach the minimum.',
+    whyLines: 'Some items in your cart need a look before you can order.', whyChecking: 'One moment, updating your total…',
   },
   confirmation: {
     cashDue: 'Please have {amount} ready in cash when your order arrives.',
@@ -95,7 +102,7 @@ export const en = {
     delivery: 'Delivery to', updated: 'Last update', cancelled: 'This order was cancelled.', returned: 'This order was returned.',
     timeline: 'Order progress', current: 'Current step', history: 'My orders', historyLede: 'All your current and past orders, with items and status.',
     active: 'In progress', past: 'Past orders', noOrders: 'There are no orders on your account yet.', other: 'Track another order', hideOther: 'Hide',
-    signInPrompt: 'Sign in to see all your orders automatically.', itemsCount: '{n} items', details: 'Details', payment: 'Payment', paymentStatus: { pending: 'To be paid on delivery', paid: 'Paid', failed: 'Failed', refunded: 'Refunded', partially_refunded: 'Partially refunded', voided: 'Voided' },
+    signInPrompt: 'Sign in to see all your orders automatically.', itemsCount: plural({ one: '1 item', other: '{n} items' }), details: 'Details', payment: 'Payment', paymentStatus: { pending: 'To be paid on delivery', paid: 'Paid', failed: 'Failed', refunded: 'Refunded', partially_refunded: 'Partially refunded', voided: 'Voided' },
   },
   account: {
     signupFailed: 'We could not create the account. The email may already be registered.', orderDetails: 'Order details', orderNotFound: 'This order is not linked to your account.',
@@ -109,7 +116,7 @@ export const en = {
   },
   about: {
     eyebrow: 'Our story', since: 'Since', factsTitle: 'At a glance', name: 'Name', founded: 'Since', ordering: 'Ordering',
-    orderingValue: 'Online, cash on delivery', pending: 'Our full story is being written. Until then, the facts below are the ones we stand behind.',
+    orderingValue: 'Online, cash on delivery',
   },
   contact: {
     title: 'Contact', lede: 'Questions about an order or our products? Reach us through the channels below.',

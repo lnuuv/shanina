@@ -10,7 +10,8 @@ import { SITE_URL } from '@/lib/env'
 import { DEFAULT_CURRENCY } from '@/lib/format'
 import { pageMetadata } from '@/lib/seo'
 import { LocaleProvider } from '@/components/providers/locale'
-import { THEME_COOKIE, ThemeProvider, themeInitScript, type Theme } from '@/components/providers/theme'
+import { ThemeProvider } from '@/components/providers/theme'
+import { DEFAULT_THEME, THEME_COOKIE, parseTheme, themeInitScript } from '@/lib/theme'
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }))
@@ -40,13 +41,12 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children, params }: LayoutProps<'/[locale]'>) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
-  const saved = (await cookies()).get(THEME_COOKIE)?.value
-  const theme: Theme | null = saved === 'dark' || saved === 'light' ? saved : null
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value)
   const config = await getStoreConfig()
   const currency = config?.settings.currency ?? DEFAULT_CURRENCY
 
   return (
-    <html lang={locale === 'ar' ? 'ar-JO' : 'en'} dir={dirOf(locale)} className={fontVariables} suppressHydrationWarning>
+    <html lang={locale === 'ar' ? 'ar-JO' : 'en'} dir={dirOf(locale)} className={fontVariables} data-theme={theme ?? DEFAULT_THEME} suppressHydrationWarning>
       <body className="grain min-h-dvh">
         {/* Applies the saved theme (default dark) before first paint (no flash). A plain inline script runs while the
             HTML is parsed; next/script "beforeInteractive" would only run once the Next runtime has loaded. */}

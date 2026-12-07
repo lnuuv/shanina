@@ -33,10 +33,9 @@ export default async function AboutPage({ params }: PageProps<'/[locale]/about'>
             <p className="eyebrow mb-5">{dict.about.eyebrow}</p>
             <h1 className="font-display text-[length:var(--text-display-lg)] leading-[1.02]">{(locale === 'ar' ? story?.title_ar : story?.title_en) || name}</h1>
             {story && <p className="mt-8 max-w-[60ch] text-lg leading-relaxed text-ink-soft md:text-xl">{locale === 'ar' ? story.body_ar : story.body_en}</p>}
-            {!story?.confirmed && <p className="mt-6 max-w-[60ch] border-s-2 border-accent ps-4 text-sm text-muted">{dict.about.pending}</p>}
             <Link href={href(locale, '/shop')} className="btn btn-primary btn-lg mt-10">{dict.actions.shopNow}</Link>
           </Reveal>
-          <Reveal delay={0.15} className="relative mx-auto aspect-square w-full max-w-[440px]">
+          <Reveal delay={0.05} className="relative mx-auto aspect-square w-full max-w-[440px]">
             <div aria-hidden className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_45%,var(--brand-soft),transparent_68%)]" />
             <div className="absolute inset-[12%] rounded-full shadow-[0_40px_80px_-40px_rgb(var(--shadow-color)/0.6)]">
               <Image src="/brand/logo.webp" alt={name} fill sizes="(max-width: 768px) 80vw, 440px" className="rounded-full object-contain" priority />

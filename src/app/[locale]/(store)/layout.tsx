@@ -9,6 +9,16 @@ import { AnnouncementBar } from '@/components/layout/announcement-bar'
 import { SiteHeader } from '@/components/layout/site-header'
 import { BottomNav } from '@/components/layout/bottom-nav'
 import { SiteFooter } from '@/components/layout/site-footer'
+import type { StoreConfig } from '@/lib/types'
+
+/** The smallest order any enabled way of ordering accepts, so the cart can say how far away it is. */
+function lowestMinOrder(config: StoreConfig | null) {
+  const zones = config?.zones ?? []
+  const mins = (config?.order_types ?? []).map((t) => t.needs_address && zones.length > 0
+    ? Math.min(...zones.map((z) => Math.max(Number(t.min_order) || 0, Number(z.min_order) || 0)))
+    : Number(t.min_order) || 0)
+  return mins.length > 0 ? Math.min(...mins) : 0
+}
 
 export default async function StoreLayout({ children, params }: LayoutProps<'/[locale]'>) {
   const { locale } = await params
@@ -17,11 +27,11 @@ export default async function StoreLayout({ children, params }: LayoutProps<'/[l
   const [config, categories] = await Promise.all([getStoreConfig(), getCategories().catch(() => [])])
   const settings = config?.settings ?? {}
   return (
-    <CartProvider>
+    <CartProvider minOrder={lowestMinOrder(config)}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[var(--z-toast)] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">{dict.meta.skip}</a>
       <AnnouncementBar items={settings.announcements ?? []} />
       <SiteHeader brandName={brandName(settings, locale)} />
-      <main id="main" className="pb-[var(--bottom-nav-h)] md:pb-0">{children}</main>
+      <main id="main" className="pb-[var(--bottom-nav-h)] lg:pb-0">{children}</main>
       <SiteFooter locale={locale} dict={dict} settings={settings} categories={categories} />
       <BottomNav />
       <CartDrawer />

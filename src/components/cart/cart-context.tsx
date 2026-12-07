@@ -22,6 +22,8 @@ type Ctx = {
   quoteError: string | null
   quoting: boolean
   lastAdded: { name_en: string; name_ar: string; at: number } | null
+  /** The lowest minimum order any way of ordering accepts (0 = none). */
+  minOrder: number
 }
 
 const CartContext = createContext<Ctx | null>(null)
@@ -60,7 +62,7 @@ const getServerSnapshot = () => EMPTY
 type QuoteState = { for: CartItem[]; quote: Quote | null; error: string | null }
 const DESKTOP = '(min-width: 768px)'
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({ children, minOrder = 0 }: { children: React.ReactNode; minOrder?: number }) {
   const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
   const ready = useHydrated()
   const [open, setOpenState] = useState(false)
@@ -112,8 +114,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({
     items, count: items.reduce((n, i) => n + i.quantity, 0), ready, add, setQuantity, remove, clear,
-    open, setOpen, quote, quoteError, quoting, lastAdded,
-  }), [items, ready, add, setQuantity, remove, clear, open, setOpen, quote, quoteError, quoting, lastAdded])
+    open, setOpen, quote, quoteError, quoting, lastAdded, minOrder,
+  }), [items, ready, add, setQuantity, remove, clear, open, setOpen, quote, quoteError, quoting, lastAdded, minOrder])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

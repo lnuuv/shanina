@@ -14,8 +14,8 @@ export function ProductGallery({ images, visual, alt, label }: { images: string[
   const list = ordered.length ? ordered : [null]
   return (
     <div className="space-y-3" role="group" aria-label={label}>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-xl)] bg-surface-2 sm:aspect-square lg:aspect-[4/5]">
-        <ProductMedia image={list[i]} visual={visual} alt={alt} sizes="(max-width: 1024px) 100vw, 50vw" priority variant="hero" />
+      <div className="relative aspect-square max-h-[52svh] w-full overflow-hidden rounded-[var(--radius-xl)] bg-surface-2 md:max-h-none">
+        <ProductMedia image={list[i]} visual={visual} alt={alt} sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 520px" priority variant="hero" />
       </div>
       {list.length > 1 && (
         <div className="flex gap-3 overflow-x-auto scrollbar-none">

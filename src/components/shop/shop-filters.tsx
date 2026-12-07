@@ -16,6 +16,7 @@ export function ShopFilters({ categories, autoFocus }: { categories: Category[];
   const params = useSearchParams()
   const [pending, start] = useTransition()
   const [q, setQ] = useState(params.get('q') ?? '')
+  const [priceError, setPriceError] = useState(false)
   const sheet = useRef<HTMLDialogElement>(null)
   const firstRun = useRef(true)
 
@@ -62,12 +63,21 @@ export function ShopFilters({ categories, autoFocus }: { categories: Category[];
       </fieldset>
       <fieldset>
         <legend className="label mb-3">{dict.shop.price}</legend>
-        <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); update({ price_min: String(f.get('min') || '') || null, price_max: String(f.get('max') || '') || null }) }}>
+        <form className="flex items-center gap-2" onSubmit={(e) => {
+          e.preventDefault()
+          const f = new FormData(e.currentTarget)
+          const min = String(f.get('min') || ''), max = String(f.get('max') || '')
+          // A reversed range would just show "no results": say so instead.
+          const reversed = min !== '' && max !== '' && Number(min) > Number(max)
+          setPriceError(reversed)
+          if (!reversed) update({ price_min: min || null, price_max: max || null })
+        }}>
           <input name="min" type="number" min={0} step="0.05" inputMode="decimal" defaultValue={params.get('price_min') ?? ''} placeholder={dict.shop.min} aria-label={dict.shop.min} className="input num !min-h-11" />
           <span className="text-muted">–</span>
           <input name="max" type="number" min={0} step="0.05" inputMode="decimal" defaultValue={params.get('price_max') ?? ''} placeholder={dict.shop.max} aria-label={dict.shop.max} className="input num !min-h-11" />
-          <button className="btn btn-secondary btn-sm shrink-0">{dict.actions.apply}</button>
+          <button className="btn btn-secondary btn-sm shrink-0 !min-h-11">{dict.actions.apply}</button>
         </form>
+        {priceError && <p className="mt-2 text-sm text-danger" role="alert">{dict.shop.priceRange}</p>}
       </fieldset>
       {active > 0 && (
         <button type="button" className="btn btn-ghost btn-sm -ms-3" onClick={() => { setQ(''); start(() => router.replace(pathname, { scroll: false })) }}>

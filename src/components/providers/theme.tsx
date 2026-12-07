@@ -1,20 +1,14 @@
 'use client'
-import { createContext, useCallback, useContext, useSyncExternalStore } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useSyncExternalStore } from 'react'
+import { DEFAULT_THEME, THEME_COLORS, THEME_COOKIE, parseTheme, type Theme } from '@/lib/theme'
 
-export type Theme = 'light' | 'dark'
-export const THEME_COOKIE = 'mad-theme'
+export { DEFAULT_THEME, THEME_COOKIE, themeInitScript, type Theme } from '@/lib/theme'
 type Ctx = { theme: Theme; setTheme: (t: Theme) => void; toggle: () => void }
 const ThemeContext = createContext<Ctx | null>(null)
 
-export const DEFAULT_THEME: Theme = 'dark'
-const THEME_COLORS: Record<Theme, string> = { light: '#FBF8F1', dark: '#07130C' }
-
-/** Runs before paint: applies the saved theme, else the default (dark green) — the system preference is ignored. */
-export const themeInitScript = `(function(){try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)/);var t=m?m[1]:'${DEFAULT_THEME}';document.documentElement.dataset.theme=t;var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute('content',t==='dark'?'${THEME_COLORS.dark}':'${THEME_COLORS.light}');}catch(e){document.documentElement.dataset.theme='${DEFAULT_THEME}';}})();`
-
-// The <html data-theme> attribute is the source of truth: the init script sets it before paint
-// (cookie, else dark) and setTheme writes it. React never renders it, so re-rendering the root layout
-// (e.g. switching language) cannot reset the theme.
+// The root layout renders <html data-theme> from the cookie, and the init script and setTheme keep it
+// current. When React rebuilds <html> (switching language remounts the root layout, error pages
+// replace the shell), it drops attributes it did not render, so the provider puts the theme back.
 function readTheme(): Theme | null {
   const t = document.documentElement.dataset.theme
   return t === 'light' || t === 'dark' ? t : null
@@ -28,6 +22,12 @@ function subscribeTheme(cb: () => void) {
 export function ThemeProvider({ initial, children }: { initial: Theme | null; children: React.ReactNode }) {
   const fallback = initial ?? DEFAULT_THEME
   const theme = useSyncExternalStore(subscribeTheme, () => readTheme() ?? fallback, () => fallback)
+  useLayoutEffect(() => {
+    if (readTheme()) return
+    const saved = parseTheme(document.cookie.match(new RegExp(`(?:^|; )${THEME_COOKIE}=(light|dark)`))?.[1]) ?? fallback
+    document.documentElement.dataset.theme = saved
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[saved])
+  }, [fallback])
 
   const setTheme = useCallback((t: Theme) => {
     const root = document.documentElement

@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PackageOpen } from 'lucide-react'
 import { href, isLocale, pick } from '@/lib/i18n/config'
-import { fmt, getDictionary } from '@/lib/i18n'
+import { fmt, getDictionary, plural } from '@/lib/i18n'
 import { getCategories, getProducts, getStoreConfig } from '@/lib/data/catalog'
 import { pageMetadata } from '@/lib/seo'
 import { ProductCard } from '@/components/product/product-card'
@@ -62,23 +62,23 @@ export default async function ShopPage({ params, searchParams }: PageProps<'/[lo
       {!result ? (
         <OfflineNotice dict={dict} />
       ) : (
-        <div className="grid gap-10 lg:grid-cols-[280px_1fr]">
-          <aside className="lg:sticky lg:top-[calc(var(--header-h)+24px)] lg:self-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <aside className="min-w-0 lg:sticky lg:top-[calc(var(--header-h)+24px)] lg:self-start">
             <ShopFilters categories={categories} autoFocus={one(sp.focus) === 'search'} />
           </aside>
-          <section aria-live="polite" aria-busy="false">
-            <p className="mb-6 text-sm text-muted">{result.total === 1 ? dict.shop.resultsOne : fmt(dict.shop.results, { n: result.total })}</p>
+          <section aria-live="polite" aria-busy="false" className="min-w-0">
+            <p className="mb-6 text-sm text-muted">{plural(locale, dict.shop.results, result.total)}</p>
             {result.items.length === 0 ? (
               <EmptyState icon={PackageOpen} title={result.total === 0 && !Object.keys(sp).length ? dict.shop.emptyCatalog : dict.shop.noResults}
                 hint={Object.keys(sp).length ? dict.shop.noResultsHint : undefined}
                 action={Object.keys(sp).length ? { href: href(locale, '/shop'), label: dict.actions.resetFilters } : undefined} />
             ) : (
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3">
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-5 md:grid-cols-3 xl:grid-cols-4">
                 {result.items.map((p, i) => <li key={p.id}><ProductCard product={p} locale={locale} dict={dict} priority={i < 3} /></li>)}
               </ul>
             )}
             {pages > 1 && (
-              <nav aria-label={dict.shop.pagination} className="mt-14 flex items-center justify-center gap-2">
+              <nav aria-label={dict.shop.pagination} className="mt-14 flex flex-wrap items-center justify-center gap-2">
                 {page > 1 && <Link href={pageHref(page - 1)} className="btn btn-secondary btn-sm" rel="prev">{dict.shop.prev}</Link>}
                 {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
                   <Link key={n} href={pageHref(n)} aria-current={n === page ? 'page' : undefined} className="chip num min-w-10 justify-center" aria-label={fmt(dict.shop.page, { n })}>{n}</Link>

@@ -1,5 +1,5 @@
 import { ChevronDown, Package } from 'lucide-react'
-import { fmt, type Dictionary } from '@/lib/i18n'
+import { plural, type Dictionary } from '@/lib/i18n'
 import { href, pick, type Locale } from '@/lib/i18n/config'
 import { DEFAULT_CURRENCY, formatDateTime, formatMoney } from '@/lib/format'
 import type { PublicOrder } from '@/lib/types'
@@ -55,7 +55,7 @@ function OrderCard({ order, locale, dict, open = false }: { order: PublicOrder; 
             <span className={`badge ${tone}`}>{pick(order, 'status_name', locale)}</span>
           </span>
           <span className="num mt-1 block text-sm text-muted">
-            {formatDateTime(order.created_at, locale)} · {fmt(dict.track.itemsCount, { n: count })}
+            {formatDateTime(order.created_at, locale)} · {plural(locale, dict.track.itemsCount, count)}
           </span>
         </span>
         <span className="num shrink-0 font-semibold">{money}</span>

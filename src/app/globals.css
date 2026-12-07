@@ -153,8 +153,11 @@
   --font-display-active: var(--font-messiri), var(--font-plex-ar), serif;
   --font-body-active: var(--font-plex-ar), system-ui, sans-serif;
 }
+@media (max-width: 1023px) {
+  :root { --bottom-nav-h: 68px; }
+}
 @media (max-width: 767px) {
-  :root { --header-h: 60px; --bottom-nav-h: 68px; }
+  :root { --header-h: 60px; }
 }
 
 @layer base {
@@ -264,7 +267,7 @@
 
 /* Reveal-on-scroll: elements start visible without JS; JS adds data-reveal="pending" before animating. */
 [data-reveal='pending'] { opacity: 0; transform: translateY(var(--reveal-y, 24px)); }
-[data-reveal='shown'] { opacity: 1; transform: none; transition: opacity 0.9s var(--ease-out-soft), transform 0.9s var(--ease-out-soft); transition-delay: var(--reveal-delay, 0ms); }
+[data-reveal='shown'] { opacity: 1; transform: none; transition: opacity 0.55s var(--ease-out-soft), transform 0.55s var(--ease-out-soft); transition-delay: var(--reveal-delay, 0ms); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }

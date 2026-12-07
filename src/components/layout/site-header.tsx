@@ -59,9 +59,9 @@ export function SiteHeader({ brandName }: { brandName: string }) {
 
         <div className="flex items-center gap-0.5">
           <Link href={href(locale, '/shop?focus=search')} className="icon-btn" aria-label={dict.nav.search} title={dict.nav.search}><Search size={20} aria-hidden /></Link>
-          <LocaleSwitch className="hidden md:inline-grid" />
+          <LocaleSwitch />
           <ThemeToggle />
-          <Link href={href(locale, '/account')} className="icon-btn hidden md:inline-grid" aria-label={dict.nav.account} title={dict.nav.account}><User size={20} aria-hidden /></Link>
+          <Link href={href(locale, '/account')} className="icon-btn" aria-label={dict.nav.account} title={dict.nav.account}><User size={20} aria-hidden /></Link>
           <button type="button" onClick={() => setOpen(true)} className="icon-btn relative hidden md:inline-grid" title={dict.nav.cart}>
             <ShoppingBag size={20} aria-hidden />
             <span className="sr-only">{dict.nav.cart}{ready && count > 0 ? ` (${count})` : ''}</span>

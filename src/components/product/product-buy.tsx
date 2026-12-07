@@ -32,9 +32,13 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
   const byWeight = !!product.sell_by_weight
   const [grams, setGrams] = useState(1000)
   const [custom, setCustom] = useState('')
-  const customGrams = custom.trim() === '' ? null : Number(custom.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)))
+  // What was typed is kept as typed: "12.5" or "-5" is reported, never quietly turned into 125 or 5.
+  const customText = custom.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+  const customDigits = /^\d+$/.test(customText)
+  const customGrams = customText === '' ? null : customDigits ? Number(customText) : NaN
   const weight = customGrams != null ? customGrams : grams
   const weightOk = !byWeight || (Number.isInteger(weight) && weight >= MIN_G && weight <= MAX_G)
+  const weightError = customGrams != null && !customDigits ? dict.product.weightDigits : dict.errors.invalid_weight
 
   const variant = product.variants.find((v) => v.id === variantId) ?? null
   const options = product.option_groups.flatMap((g) => g.options.filter((o) => picked[g.id]?.includes(o.id)))
@@ -123,14 +127,14 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
             <label className={`flex min-h-14 min-w-36 flex-col justify-center rounded-[var(--radius-md)] border px-3 py-1.5 transition ${customGrams != null ? 'border-brand bg-brand-soft shadow-[inset_0_0_0_1px_var(--brand)]' : 'border-line-strong'}`}>
               <span className="text-xs text-muted">{dict.product.customWeight}</span>
               <span className="flex items-center gap-1.5">
-                <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={5} value={custom} placeholder="750" dir="ltr"
-                  onChange={(e) => setCustom(e.target.value.replace(/[^0-9٠-٩]/g, ''))} aria-describedby="w-hint"
+                <input type="text" inputMode="numeric" maxLength={6} value={custom} placeholder="750" dir="ltr"
+                  onChange={(e) => setCustom(e.target.value)} aria-describedby="w-hint" aria-invalid={weightOk ? undefined : true}
                   className="num w-20 bg-transparent font-semibold outline-none" aria-label={`${dict.product.customWeight} (${dict.product.grams})`} />
                 <span className="text-sm text-muted">{dict.product.grams}</span>
               </span>
             </label>
           </div>
-          <p id="w-hint" className={`mt-2 text-xs ${weightOk ? 'text-muted' : 'text-danger'}`}>{weightOk ? dict.product.weightHint : dict.errors.invalid_weight}</p>
+          <p id="w-hint" className={`mt-2 text-xs ${weightOk ? 'text-muted' : 'text-danger'}`}>{weightOk ? dict.product.weightHint : weightError}</p>
         </fieldset>
       )}
 

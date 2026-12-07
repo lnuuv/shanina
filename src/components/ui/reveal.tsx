@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react'
  * after hydration, only elements still below the fold are hidden (data-reveal="pending") and then
  * shown when they scroll in. Nothing is hidden with reduced motion or without JavaScript.
  */
-export function Reveal({ children, delay = 0, className, as = 'div', y = 28 }: { children: React.ReactNode; delay?: number; className?: string; as?: 'div' | 'section' | 'li'; y?: number }) {
+export function Reveal({ children, delay = 0, className, as = 'div', y = 20 }: { children: React.ReactNode; delay?: number; className?: string; as?: 'div' | 'section' | 'li'; y?: number }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
     const el = ref.current

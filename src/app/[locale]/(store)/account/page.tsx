@@ -42,7 +42,7 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
         <div>
           <p className="eyebrow mb-3">{dict.account.title}</p>
           <h1 className="font-display text-[length:var(--text-display-md)] leading-[1.05]">{name}</h1>
-          <p className="mt-2 text-muted" dir="ltr">{user.email}</p>
+          {fullName && <p className="mt-2 text-muted" dir="ltr">{user.email}</p>}
         </div>
         <div className="flex flex-wrap gap-3">
           {team && <Link href={href(locale, '/admin')} className="btn btn-secondary"><LayoutDashboard size={17} aria-hidden /> {dict.account.teamArea}</Link>}
