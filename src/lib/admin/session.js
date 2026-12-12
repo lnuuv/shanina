@@ -1,3 +1,0 @@
-import { supabase } from '@/integrations/supabase/client';
-export async function getAdminSession(){const {data:{user}}=await supabase.auth.getUser();if(!user)return null;const {data,error}=await supabase.rpc('admin_session');if(error)return null;const roles=data?.roles??[];const has=r=>roles.includes(r);return {userId:user.id,email:user.email??'',fullName:data?.full_name??null,roles,can:{team:roles.length>0,admin:has('admin'),staff:has('admin')||has('staff'),warehouse:has('admin')||has('warehouse')}};}
-export async function requireRole(locale,need){const s=await getAdminSession();if(!s?.can[need])throw new Error('You do not have access to this area.');return s;}
