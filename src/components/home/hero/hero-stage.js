@@ -22,27 +22,16 @@ function canRenderScene() {
         sceneCapable = webglAvailable();
     return sceneCapable;
 }
-// The scene chunk (three.js) starts downloading when the page has loaded, and the canvas mounts once the
-// main thread is idle, so it never competes with the headline paint or hydration.
+// Start downloading the scene as soon as the hero subscribes; the spinner stays until its first frame.
 let settled = false;
 const settledListeners = new Set();
 function subscribeSettled(cb) {
     settledListeners.add(cb);
     if (!settled && settledListeners.size === 1) {
         const done = () => { settled = true; settledListeners.forEach((l) => l()); };
-        const start = () => {
-            if (canRenderScene())
-                void loadScene().catch(() => { });
-            // Safari has no requestIdleCallback.
-            if (typeof window.requestIdleCallback === 'function')
-                window.requestIdleCallback(done, { timeout: 1000 });
-            else
-                setTimeout(done, 200);
-        };
-        if (document.readyState === 'complete')
-            start();
-        else
-            window.addEventListener('load', start, { once: true });
+        if (canRenderScene())
+            void loadScene().catch(() => { });
+        done();
     }
     return () => { settledListeners.delete(cb); };
 }
