@@ -31,14 +31,8 @@ function subscribeSettled(cb: () => void) {
   settledListeners.add(cb)
   if (!settled && settledListeners.size === 1) {
     const done = () => { settled = true; settledListeners.forEach((l) => l()) }
-    const start = () => {
-      if (canRenderScene()) void loadScene().catch(() => {})
-      // Safari has no requestIdleCallback.
-      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(done, { timeout: 1000 })
-      else setTimeout(done, 200)
-    }
-    if (document.readyState === 'complete') start()
-    else window.addEventListener('load', start, { once: true })
+    if (canRenderScene()) void loadScene().then(done, done)
+    else done()
   }
   return () => { settledListeners.delete(cb) }
 }

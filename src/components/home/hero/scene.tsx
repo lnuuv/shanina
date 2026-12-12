@@ -227,7 +227,7 @@ function FirstFrame({ onReady }: { onReady: () => void }) {
 }
 
 export default function HeroScene({ theme, mobile, reducedMotion, progress, pointer, active, onReady }: SceneProps) {
-  const [dpr, setDpr] = useState(mobile ? 1.25 : 1.6)
+  const [dpr, setDpr] = useState(mobile ? 1.2 : 1.5)
   const dark = theme === 'dark'
   return (
     <Canvas
