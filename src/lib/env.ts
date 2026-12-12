@@ -1,21 +1,7 @@
-/** Environment access. Public values are inlined at build time; server values are read lazily. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
-export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-
-export function isSupabaseConfigured(): boolean {
-  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
-}
-
-/** Public URL of a file in the "media" storage bucket (catalog & brand images). */
-export function mediaUrl(path: string | null | undefined): string | null {
-  if (!path) return null
-  if (/^https?:\/\//.test(path) || path.startsWith('/')) return path
-  if (!SUPABASE_URL) return null
-  return `${SUPABASE_URL}/storage/v1/object/public/media/${path.replace(/^\/+/, '')}`
-}
-
-/** Supabase Realtime for live dashboard views. Off only when explicitly disabled (e.g. a local emulator without realtime). */
-export function realtimeEnabled(): boolean {
-  return isSupabaseConfigured() && process.env.NEXT_PUBLIC_REALTIME !== 'off'
-}
+import assets from '@/assets/brand-assets.json';
+export const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || '';
+export const SUPABASE_ANON_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || '';
+export const SITE_URL = 'https://id-preview--a7a4f6a0-097a-4c43-83e1-0b7f4c23af03.lovable.app';
+export function isSupabaseConfigured(){return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);}
+export function mediaUrl(path:string|null|undefined):string|null {if(!path)return null;const mapped=(assets as Record<string,string>)[path];if(mapped)return mapped;if(/^https?:\/\//.test(path)||path.startsWith('/'))return path;return `${SUPABASE_URL}/storage/v1/object/public/media/${path.replace(/^\/+/, '')}`;}
+export function realtimeEnabled(){return false;}

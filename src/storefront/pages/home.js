@@ -1,0 +1,18 @@
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { notFound } from '@/lib/compat/navigation';
+import { isLocale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n';
+import { DEFAULT_CURRENCY } from '@/lib/format';
+import { businessJsonLd, JsonLd } from '@/lib/seo';
+import { Hero } from '@/components/home/hero/hero';
+import { CategoryShowcase, HowItWorks, ProductRail, PromotionStrip, SectionHeading, StoryBlock, Values } from '@/components/home/sections';
+import { OfflineNotice } from '@/components/ui/states';
+export default function HomePage({ locale, config, home, categories: loadedCategories, result: loadedResult, product: loadedProduct, search: sp, slug }) {
+    if (!isLocale(locale))
+        notFound();
+    const dict = getDictionary(locale);
+    const settings = config?.settings ?? {};
+    const currency = settings.currency ?? DEFAULT_CURRENCY;
+    const cash = !!settings.payment?.cash_enabled;
+    return (_jsxs(_Fragment, { children: [_jsx(JsonLd, { data: businessJsonLd(settings, locale) }), _jsx(Hero, { since: settings.brand?.since, cashOnDelivery: cash }), _jsx("div", { id: "after-hero" }), !home ? (_jsx("div", { className: "container-x py-24", children: _jsx(OfflineNotice, { dict: dict }) })) : (_jsxs(_Fragment, { children: [home.promotions.length > 0 && _jsx("div", { className: "pt-16", children: _jsx(PromotionStrip, { promotions: home.promotions, locale: locale, dict: dict, currency: currency }) }), home.categories.length > 0 && (_jsxs("section", { className: "container-x py-20 md:py-28", children: [_jsx(SectionHeading, { locale: locale, eyebrow: dict.nav.categories, title: dict.home.categoriesTitle, lede: dict.home.categoriesLede, link: { href: '/categories', label: dict.actions.seeAll } }), _jsx(CategoryShowcase, { categories: home.categories, locale: locale, dict: dict })] })), home.featured.length > 0 && (_jsxs("section", { className: "container-x pb-24", children: [_jsx(SectionHeading, { locale: locale, title: dict.home.featuredTitle, lede: dict.home.featuredLede, link: { href: '/shop', label: dict.actions.seeAll } }), _jsx(ProductRail, { products: home.featured, locale: locale, dict: dict })] })), _jsx(StoryBlock, { settings: settings, locale: locale, dict: dict }), home.best_sellers.length > 0 && (_jsxs("section", { className: "container-x py-24", children: [_jsx(SectionHeading, { locale: locale, title: dict.home.bestTitle, lede: dict.home.bestLede, link: { href: '/shop?sort=best_selling', label: dict.actions.seeAll } }), _jsx(ProductRail, { products: home.best_sellers.slice(0, 4), locale: locale, dict: dict, ranked: true })] })), home.on_sale.length > 0 && (_jsxs("section", { className: "container-x pb-24", children: [_jsx(SectionHeading, { locale: locale, title: dict.home.saleTitle, link: { href: '/shop', label: dict.actions.seeAll } }), _jsx(ProductRail, { products: home.on_sale.slice(0, 4), locale: locale, dict: dict })] })), home.featured.length === 0 && home.new_arrivals.length > 0 && (_jsxs("section", { className: "container-x py-24", children: [_jsx(SectionHeading, { locale: locale, title: dict.home.newTitle, link: { href: '/shop?sort=newest', label: dict.actions.seeAll } }), _jsx(ProductRail, { products: home.new_arrivals.slice(0, 4), locale: locale, dict: dict })] })), _jsxs("section", { className: "container-x py-20", children: [_jsx(SectionHeading, { locale: locale, title: dict.home.howTitle }), _jsx(HowItWorks, { dict: dict })] }), _jsxs("section", { className: "container-x pb-8 pt-12", children: [_jsx(SectionHeading, { locale: locale, title: dict.home.valuesTitle }), _jsx(Values, { dict: dict, cash: cash })] })] }))] }));
+}

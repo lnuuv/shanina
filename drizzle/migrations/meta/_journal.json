@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797073667205,
+      "tag": "0000_migrate_dairy_store",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797073896437,
+      "tag": "0001_editable_dairy_location",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797074797681,
+      "tag": "0002_restrict_private_media_downloads",
+      "breakpoints": true
+    }
+  ]
+}

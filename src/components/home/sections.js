@@ -1,0 +1,40 @@
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import Link from '@/lib/compat/link';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { plural } from '@/lib/i18n';
+import { href, pick } from '@/lib/i18n/config';
+import { formatDate, formatMoney } from '@/lib/format';
+import { ProductCard } from '@/components/product/product-card';
+import { ProductMedia } from '@/components/product/product-media';
+import { ProductVisual } from '@/components/product/product-visual';
+import { Reveal } from '@/components/ui/reveal';
+export function SectionHeading({ eyebrow, title, lede, link, locale }) {
+    const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
+    return (_jsxs("div", { className: "mb-10 flex flex-col gap-4 md:mb-12 md:flex-row md:items-end md:justify-between", children: [_jsxs("div", { className: "max-w-2xl", children: [eyebrow && _jsx("p", { className: "eyebrow mb-3", children: eyebrow }), _jsx("h2", { className: "font-display text-[length:var(--text-display-md)] leading-[1.05]", children: title }), lede && _jsx("p", { className: "mt-3 text-lg text-ink-soft", children: lede })] }), link && (_jsxs(Link, { href: href(locale, link.href), className: "group inline-flex items-center gap-2 font-semibold text-brand", children: [_jsx("span", { className: "link-underline", children: link.label }), _jsx(Arrow, { size: 18, "aria-hidden": true, className: "transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" })] }))] }));
+}
+export function ProductRail({ products, locale, dict, ranked }) {
+    return (_jsx("ul", { className: "-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-12 sm:overflow-visible sm:px-0 lg:grid-cols-4", children: products.map((p, i) => (_jsx(Reveal, { as: "li", delay: Math.min(i, 3) * 0.04, className: "w-[68vw] shrink-0 snap-start sm:w-auto", children: _jsx(ProductCard, { product: p, locale: locale, dict: dict, rank: ranked ? p.rank : undefined }) }, p.id))) }));
+}
+export function CategoryShowcase({ categories, locale, dict }) {
+    return (_jsx("ul", { className: "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]", children: categories.map((c, i) => (_jsx(Reveal, { as: "li", delay: (i % 4) * 0.04, children: _jsxs(Link, { href: href(locale, `/shop?category=${c.slug}`), className: "group relative flex h-full min-h-[210px] flex-col justify-between overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface p-4 transition-colors sm:min-h-[300px] sm:p-6 duration-500 hover:border-line-strong", children: [_jsxs("div", { className: "relative z-10", children: [_jsx("p", { className: "num text-sm text-muted", children: String(i + 1).padStart(2, '0') }), _jsx("h3", { className: "mt-2 font-display text-xl leading-tight sm:text-3xl", children: pick(c, 'name', locale) }), pick(c, 'description', locale) && _jsx("p", { className: "mt-2 max-w-[24ch] text-sm text-ink-soft max-sm:hidden", children: pick(c, 'description', locale) })] }), _jsxs("div", { className: "relative z-10 flex items-center justify-between text-sm", children: [_jsx("span", { className: "text-muted", children: plural(locale, dict.shop.productsCount, c.product_count) }), _jsx("span", { className: "grid h-9 w-9 place-items-center rounded-full bg-ink text-bg transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-110 group-hover:-rotate-45 rtl:group-hover:rotate-45 sm:h-10 sm:w-10", children: locale === 'ar' ? _jsx(ArrowLeft, { size: 18, "aria-hidden": true }) : _jsx(ArrowRight, { size: 18, "aria-hidden": true }) })] }), _jsx("div", { "aria-hidden": true, className: `absolute -bottom-8 -end-8 sm:-bottom-10 sm:-end-10 ${c.image_path ? 'h-28 w-28 sm:h-48 sm:w-48 lg:h-40 lg:w-40' : 'h-32 w-32 sm:h-56 sm:w-56'} opacity-90 transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:-translate-y-3 group-hover:scale-105`, children: c.image_path
+                            ? _jsx("div", { className: "relative h-full w-full overflow-hidden rounded-full ring-1 ring-line", children: _jsx(ProductMedia, { image: c.image_path, visual: c.visual, alt: "", sizes: "224px" }) })
+                            : _jsx(ProductVisual, { visual: c.visual, size: "thumb", className: "h-full w-full rounded-full" }) })] }) }, c.id))) }));
+}
+export function PromotionStrip({ promotions, locale, dict, currency }) {
+    return (_jsxs("section", { "aria-labelledby": "promo-title", className: "container-x", children: [_jsx("h2", { id: "promo-title", className: "sr-only", children: dict.home.promoTitle }), _jsx("ul", { className: "grid gap-4 md:grid-cols-2", children: promotions.map((p) => (_jsx(Reveal, { as: "li", children: _jsxs("div", { className: "relative flex flex-col gap-3 overflow-hidden rounded-[var(--radius-xl)] bg-accent-soft p-6 sm:flex-row sm:items-center sm:justify-between", children: [_jsxs("div", { children: [_jsx("p", { className: "font-display text-xl", children: pick(p, 'title', locale) || p.code }), _jsxs("p", { className: "mt-1 text-sm text-ink-soft", children: [p.min_order > 0 && _jsxs(_Fragment, { children: [dict.home.promoMin, " ", formatMoney(p.min_order, locale, currency), " \u00B7 "] }), p.expires_at && _jsxs(_Fragment, { children: [dict.home.promoUntil, " ", formatDate(p.expires_at, locale)] })] })] }), _jsxs("p", { className: "shrink-0 text-sm", children: [dict.home.promoCode, " ", _jsx("span", { className: "ltr ms-1 rounded-full border border-dashed border-accent-ink px-3 py-1.5 font-mono font-semibold tracking-wider text-accent-ink", children: p.code })] })] }) }, p.code))) })] }));
+}
+export function StoryBlock({ settings, locale, dict }) {
+    const story = settings.story;
+    const since = settings.brand?.since;
+    if (!story)
+        return null;
+    return (_jsxs("section", { className: "relative overflow-hidden bg-green-950 py-24 text-cream-100 md:py-32 dark:bg-[#0a1a10]", children: [_jsx("div", { "aria-hidden": true, className: "pointer-events-none absolute -end-[8vw] top-1/2 -translate-y-1/2 select-none font-display text-[38vw] leading-none text-white/[0.04] md:text-[26vw]", children: since }), _jsxs("div", { className: "container-x relative grid gap-10 md:grid-cols-[auto_1fr] md:gap-20", children: [_jsxs(Reveal, { children: [_jsx("p", { className: "eyebrow !text-honey-500", children: dict.home.storyEyebrow }), since && _jsx("p", { className: "num mt-4 font-display text-7xl md:text-8xl", children: since })] }), _jsxs(Reveal, { className: "max-w-3xl", children: [_jsx("h2", { className: "font-display text-[length:var(--text-display-md)] leading-[1.1]", children: locale === 'ar' ? story.title_ar : story.title_en }), _jsx("p", { className: "mt-6 text-lg leading-relaxed text-cream-100/80 md:text-xl", children: locale === 'ar' ? story.body_ar : story.body_en }), _jsx(Link, { href: href(locale, '/about'), className: "btn btn-accent mt-8", children: dict.home.storyCta })] })] })] }));
+}
+export function HowItWorks({ dict }) {
+    return (_jsx("ol", { className: "grid gap-px overflow-hidden rounded-[var(--radius-xl)] border border-line bg-line md:grid-cols-3", children: dict.home.how.map((step, i) => (_jsxs(Reveal, { as: "li", delay: i * 0.05, className: "bg-surface p-8", children: [_jsx("span", { className: "num font-display text-5xl text-accent", children: i + 1 }), _jsx("h3", { className: "mt-6 font-display text-2xl", children: step.title }), _jsx("p", { className: "mt-2 text-ink-soft", children: step.body })] }, step.title))) }));
+}
+export function Values({ dict, cash }) {
+    // The payment promise is only shown while cash on delivery is actually enabled.
+    const values = dict.home.values.filter((_, i) => i !== 2 || cash);
+    return (_jsx("ul", { className: "grid gap-10 md:grid-cols-3", children: values.map((v, i) => (_jsxs(Reveal, { as: "li", delay: i * 0.05, className: "border-t border-line-strong pt-6", children: [_jsx("h3", { className: "font-display text-xl", children: v.title }), _jsx("p", { className: "mt-2 text-ink-soft", children: v.body })] }, v.title))) }));
+}

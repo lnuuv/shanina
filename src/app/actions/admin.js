@@ -1,0 +1,89 @@
+import { createTeamFn } from '@/lib/store.functions';
+const revalidatePath = () => { };
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { dbErrorKey } from '@/lib/request';
+/**
+ * The dashboard's write operations. Each entry maps to ONE database function, called with the
+ * signed-in user's session: the function re-checks the caller's role and validates the input,
+ * so this list is a whitelist of endpoints, not a security boundary on its own.
+ * `paths` are revalidated after a successful write.
+ */
+const OPS = {
+    changeOrderStatus: { fn: 'change_order_status', paths: ['/admin', '/admin/orders', '/admin/delivery'] },
+    addOrderNote: { fn: 'add_order_note', paths: ['/admin/orders'] },
+    markCashPaid: { fn: 'mark_cash_paid', paths: ['/admin/orders'] },
+    processReturn: { fn: 'process_return', paths: ['/admin', '/admin/orders', '/admin/inventory'] },
+    completeRefund: { fn: 'complete_refund', paths: ['/admin/orders'] },
+    saveProduct: { fn: 'save_product', paths: ['/admin/products', '/admin/inventory', '/'] },
+    archiveProduct: { fn: 'archive_product', paths: ['/admin/products', '/'] },
+    deleteProduct: { fn: 'delete_product', paths: ['/admin/products', '/'] },
+    saveCategory: { fn: 'save_category', paths: ['/admin/categories', '/'] },
+    reorderCategories: { fn: 'reorder_categories', paths: ['/admin/categories', '/'] },
+    deleteCategory: { fn: 'delete_category', paths: ['/admin/categories', '/'] },
+    saveDiscount: { fn: 'save_discount', paths: ['/admin/promotions', '/'] },
+    addStockBatch: { fn: 'add_stock_batch', paths: ['/admin', '/admin/inventory'] },
+    adjustStock: { fn: 'adjust_stock', paths: ['/admin', '/admin/inventory'] },
+    countStock: { fn: 'count_stock', paths: ['/admin', '/admin/inventory'] },
+    setBatchBlock: { fn: 'set_batch_block', paths: ['/admin', '/admin/inventory'] },
+    updateInventorySettings: { fn: 'update_inventory_settings', paths: ['/admin/inventory'] },
+    writeOffExpired: { fn: 'write_off_expired', paths: ['/admin', '/admin/inventory'] },
+    saveSupplier: { fn: 'save_supplier', paths: ['/admin/purchasing'] },
+    savePurchaseOrder: { fn: 'save_purchase_order', paths: ['/admin/purchasing'] },
+    setPurchaseOrderStatus: { fn: 'set_purchase_order_status', paths: ['/admin/purchasing'] },
+    receivePurchase: { fn: 'receive_purchase', paths: ['/admin/purchasing', '/admin/inventory', '/admin'] },
+    anonymizeCustomer: { fn: 'anonymize_customer', paths: ['/admin/customers'] },
+    saveDeliveryZone: { fn: 'save_delivery_zone', paths: ['/admin/delivery'] },
+    deleteDeliveryZone: { fn: 'delete_delivery_zone', paths: ['/admin/delivery'] },
+    saveOrderType: { fn: 'save_order_type', paths: ['/admin/delivery'] },
+    saveSetting: { fn: 'save_setting', paths: ['/admin/settings', '/admin', '/'] },
+    setStaffRoles: { fn: 'set_staff_roles', paths: ['/admin/settings/team'] },
+    purgeDemoData: { fn: 'purge_demo_data', paths: ['/admin', '/'] },
+};
+function revalidate(paths) {
+    for (const p of paths) {
+        if (p === '/')
+            revalidatePath('/[locale]', 'layout');
+        else
+            revalidatePath(`/[locale]${p}`, 'layout');
+    }
+}
+export async function mutate(op, args = {}) {
+    const entry = OPS[op];
+    if (!entry)
+        return { ok: false, error: 'invalid_request' };
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc(entry.fn, args);
+    if (error)
+        return { ok: false, error: dbErrorKey(error) };
+    revalidate(entry.paths);
+    return { ok: true, data };
+}
+/**
+ * Creates a team member's login (needs the service-role key, server-side only) after verifying —
+ * with the caller's own session — that the caller is an admin. Roles are then granted with the
+ * caller's session through set_staff_roles, so the database audits who granted them.
+ */
+const newMember = z.object({
+    email: z.string().trim().toLowerCase().email().max(254),
+    password: z.string().min(10).max(72),
+    full_name: z.string().trim().min(1).max(100),
+    roles: z.array(z.enum(['admin', 'staff', 'warehouse'])).min(1),
+});
+export async function createTeamMember(input) { return await createTeamFn({ data: input }); }
+/** Uploads a catalog image to the public "media" bucket as the signed-in user (storage RLS: admins only). */
+const MAX_BYTES = 5 * 1024 * 1024;
+export async function uploadMedia(form) {
+    const file = form.get('file');
+    const folder = String(form.get('folder') ?? 'products').replace(/[^a-z-]/g, '') || 'products';
+    if (!(file instanceof File) || file.size === 0 || file.size > MAX_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        return { ok: false, error: 'upload_failed' };
+    }
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+    const supabase = await createClient();
+    const { error } = await supabase.storage.from('media').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' });
+    if (error)
+        return { ok: false, error: /row-level|policy|unauthor|403/i.test(error.message) ? 'forbidden' : 'upload_failed' };
+    return { ok: true, data: path };
+}
