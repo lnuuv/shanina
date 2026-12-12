@@ -1,2 +1,10 @@
-import { supabase } from '@/integrations/supabase/client';
-export const getBrowserClient = () => supabase;
+'use client'
+import { createBrowserClient } from '@supabase/ssr'
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
+
+let client: ReturnType<typeof createBrowserClient> | null = null
+
+export function getBrowserClient() {
+  client ??= createBrowserClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  return client
+}
