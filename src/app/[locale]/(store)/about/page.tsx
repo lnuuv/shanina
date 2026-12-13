@@ -8,7 +8,7 @@ import { getDictionary } from '@/lib/i18n'
 import { getStoreConfig } from '@/lib/data/catalog'
 import { brandName, pageMetadata } from '@/lib/seo'
 import { Reveal } from '@/components/ui/reveal'
-import { LocationMap } from '@/components/ui/expand-map'
+import { LocationMap } from '@/components/ui/location-map-lazy'
 import { mapLocation } from '@/lib/maps'
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/about'>): Promise<Metadata> {

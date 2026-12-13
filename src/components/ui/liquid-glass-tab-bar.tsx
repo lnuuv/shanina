@@ -150,9 +150,12 @@ export function LiquidGlassTabBar({ items, ariaLabel, variant = "dock", classNam
     const from = items.findIndex((x) => x.key === activeKey)
     const to = items.findIndex((x) => x.key === it.key)
     const steps = Math.max(1, from < 0 ? 1 : Math.abs(to - from))
-    travelling.current = false
-    // the lens crosses every item in between (slower the further it goes), the page opens as it lands
-    glide(it.key, true, 1 + 0.45 * (steps - 1), () => { travelling.current = true; router.push(it.href) }, true)
+    // The page starts loading at once (it is usually prefetched, so it opens immediately) while the lens
+    // crosses every item in between, slower the further it goes. `travelling` stops the route change from
+    // restarting the glide when the new page arrives mid-way.
+    travelling.current = true
+    router.push(it.href)
+    glide(it.key, true, 1 + 0.45 * (steps - 1), undefined, true)
   }
 
   return (

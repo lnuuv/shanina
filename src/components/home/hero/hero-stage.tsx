@@ -90,6 +90,18 @@ export function HeroStage({ label, sectionId }: { label: string; sectionId: stri
     const io = new IntersectionObserver(([entry]) => setActive(entry.isIntersecting && !document.hidden), { threshold: 0 })
     io.observe(section)
     const onVis = () => setActive(!document.hidden && section.getBoundingClientRect().bottom > 0)
+    // Leaving the home page: stop drawing the scene at once so the device is free for the page change
+    // (nothing is lost, the page is going away). Resumes if the click did not navigate after all.
+    let resume = 0
+    const onLinkClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!a || a.target === '_blank' || a.origin !== location.origin || a.pathname === location.pathname) return
+      setActive(false)
+      window.clearTimeout(resume)
+      resume = window.setTimeout(() => setActive(!document.hidden && section.getBoundingClientRect().bottom > 0), 2500)
+    }
+    document.addEventListener('click', onLinkClick, true)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('pointermove', onMove, { passive: true })
@@ -99,6 +111,8 @@ export function HeroStage({ label, sectionId }: { label: string; sectionId: stri
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('pointermove', onMove)
       document.removeEventListener('visibilitychange', onVis)
+      document.removeEventListener('click', onLinkClick, true)
+      window.clearTimeout(resume)
     }
   }, [sectionId])
 
