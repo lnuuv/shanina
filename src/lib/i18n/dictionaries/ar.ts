@@ -124,7 +124,7 @@ export const ar: Dictionary = {
   },
   contact: {
     title: 'تواصل معنا', lede: 'لديك سؤال عن طلب أو عن منتجاتنا؟ تواصل معنا عبر القنوات التالية.',
-    phone: 'الهاتف', whatsapp: 'واتساب', instagram: 'إنستغرام', email: 'البريد الإلكتروني', address: 'العنوان', hours: 'ساعات العمل', map: 'افتح في الخرائط',
+    phone: 'الهاتف', whatsapp: 'واتساب', whatsappCta: 'تواصل معنا على واتساب', whatsappGreeting: 'مرحباً، عندي استفسار', instagram: 'إنستغرام', email: 'البريد الإلكتروني', address: 'العنوان', hours: 'ساعات العمل', map: 'افتح في الخرائط',
     notSet: 'ستظهر بيانات التواصل هنا عند نشرها من المتجر.', orderHelp: 'بخصوص طلب سابق؟', orderHelpCta: 'تتبّعه من هنا',
     days: { sat: 'السبت', sun: 'الأحد', mon: 'الاثنين', tue: 'الثلاثاء', wed: 'الأربعاء', thu: 'الخميس', fri: 'الجمعة' }, closedDay: 'مغلق',
   },
