@@ -1,5 +1,5 @@
 'use client'
-import { createContext, useCallback, useContext, useLayoutEffect, useSyncExternalStore } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useSyncExternalStore } from 'react'
 import { DEFAULT_THEME, THEME_COLORS, THEME_COOKIE, parseTheme, type Theme } from '@/lib/theme'
 
 export { DEFAULT_THEME, THEME_COOKIE, themeInitScript, type Theme } from '@/lib/theme'
@@ -39,7 +39,9 @@ export function ThemeProvider({ initial, children }: { initial: Theme | null; ch
   }, [])
 
   const toggle = useCallback(() => setTheme(theme === 'dark' ? 'light' : 'dark'), [theme, setTheme])
-  return <ThemeContext.Provider value={{ theme, setTheme, toggle }}>{children}</ThemeContext.Provider>
+  // a stable value: components using the theme redraw only when the theme itself changes
+  const value = useMemo(() => ({ theme, setTheme, toggle }), [theme, setTheme, toggle])
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
 export function useTheme() {

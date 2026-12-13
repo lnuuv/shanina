@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { isLocale, pick } from '@/lib/i18n/config'
@@ -59,8 +60,7 @@ export default async function ProductsPage({ params, searchParams }: PageProps<'
                       <td>
                         <Link href={`${base}/${p.id}`} className="flex items-center gap-3">
                           <span className="h-11 w-11 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-surface-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            {img ? <img src={img} alt="" className="h-full w-full object-cover" /> : <ProductVisual visual={p.visual} size="thumb" />}
+                            {img ? <Image src={img} alt="" width={44} height={44} sizes="44px" className="h-full w-full object-cover" /> : <ProductVisual visual={p.visual} size="thumb" />}
                           </span>
                           <span className="min-w-0">
                             <span className="block truncate font-medium hover:underline">{pick(p, 'name', locale)}</span>

@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image'
 import { useId, useRef, useState } from 'react'
 import { ImagePlus, Loader2, X } from 'lucide-react'
 import { uploadMedia } from '@/app/actions/admin'
@@ -25,8 +26,7 @@ export function ImageField({ value, onChange, folder = 'products', label }: { va
       <span className="a-label" id={`${id}-l`}>{label}</span>
       <div className="flex items-center gap-4">
         <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-sm)] border border-dashed border-line-strong bg-surface-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <ImagePlus size={22} className="text-muted" aria-hidden />}
+          {src ? <Image src={src} alt="" width={96} height={96} sizes="96px" className="h-full w-full object-cover" /> : <ImagePlus size={22} className="text-muted" aria-hidden />}
         </div>
         <div className="flex flex-wrap gap-2">
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-labelledby={`${id}-l`}
@@ -60,8 +60,7 @@ export function GalleryField({ value, onChange, folder = 'products', label }: { 
       <div className="flex flex-wrap gap-3">
         {value.map((p, i) => (
           <div key={p} className="relative h-20 w-20 overflow-hidden rounded-[var(--radius-sm)] border border-line">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={mediaUrl(p) ?? ''} alt="" className="h-full w-full object-cover" />
+            {mediaUrl(p) && <Image src={mediaUrl(p)!} alt="" width={80} height={80} sizes="80px" className="h-full w-full object-cover" />}
             <button type="button" aria-label={`${d.common.remove} ${i + 1}`} onClick={() => onChange(value.filter((x) => x !== p))}
               className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-bg/90 text-ink shadow"><X size={13} aria-hidden /></button>
           </div>

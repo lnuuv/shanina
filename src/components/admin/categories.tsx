@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useAdmin } from './provider'
@@ -60,28 +61,33 @@ export function CategoryDialog({ category }: { category?: Category }) {
 export function CategoryList({ items, canEdit }: { items: Category[]; canEdit: boolean }) {
   const { d, locale } = useAdmin()
   const { run, busy } = useMutation()
-  const move = (i: number, dir: -1 | 1) => {
-    const ids = items.map((c) => c.id)
+  // Optimistic: the new order shows at once; it goes back if the server refuses, and follows the server's list when it arrives.
+  const [list, setList] = useState(items)
+  const [synced, setSynced] = useState(items)
+  if (items !== synced) { setSynced(items); setList(items) }
+  const move = async (i: number, dir: -1 | 1) => {
     const j = i + dir
-    if (j < 0 || j >= ids.length) return
-    ;[ids[i], ids[j]] = [ids[j], ids[i]]
-    run('reorderCategories', { p_ids: ids }, { success: false })
+    if (j < 0 || j >= list.length) return
+    const before = list
+    const next = list.slice()
+    ;[next[i], next[j]] = [next[j], next[i]]
+    setList(next)
+    if (!(await run('reorderCategories', { p_ids: next.map((c) => c.id) }, { success: false }))) setList(before)
   }
   return (
     <ul className="divide-y divide-line">
-      {items.map((c, i) => {
+      {list.map((c, i) => {
         const img = mediaUrl(c.image_path)
         return (
           <li key={c.id} className="flex items-center gap-4 px-5 py-3.5">
             {canEdit && (
               <div className="flex flex-col">
                 <button type="button" disabled={busy || i === 0} onClick={() => move(i, -1)} className="icon-btn h-6 w-6 disabled:opacity-30" aria-label={`${d.common.moveUp}: ${pick(c, 'name', locale)}`}><ArrowUp size={14} aria-hidden /></button>
-                <button type="button" disabled={busy || i === items.length - 1} onClick={() => move(i, 1)} className="icon-btn h-6 w-6 disabled:opacity-30" aria-label={`${d.common.moveDown}: ${pick(c, 'name', locale)}`}><ArrowDown size={14} aria-hidden /></button>
+                <button type="button" disabled={busy || i === list.length - 1} onClick={() => move(i, 1)} className="icon-btn h-6 w-6 disabled:opacity-30" aria-label={`${d.common.moveDown}: ${pick(c, 'name', locale)}`}><ArrowDown size={14} aria-hidden /></button>
               </div>
             )}
             <span className="h-12 w-12 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-surface-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {img ? <img src={img} alt="" className="h-full w-full object-cover" /> : <ProductVisual visual={c.visual} size="thumb" />}
+              {img ? <Image src={img} alt="" width={48} height={48} sizes="48px" className="h-full w-full object-cover" /> : <ProductVisual visual={c.visual} size="thumb" />}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{pick(c, 'name', locale)} <span className="text-sm font-normal text-muted">· {locale === 'ar' ? c.name_en : c.name_ar}</span></p>

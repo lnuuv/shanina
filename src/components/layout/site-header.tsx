@@ -48,7 +48,7 @@ export function SiteHeader({ brandName }: { brandName: string }) {
         <ShoppingBag size={20} aria-hidden />
         <span className="sr-only">{dict.nav.cart}{ready && count > 0 ? ` (${count})` : ''}</span>
         {ready && count > 0 && (
-          <span key={count} aria-hidden className="num absolute -top-0.5 -end-0.5 grid h-5 min-w-5 animate-[rise_0.5s_var(--ease-milk)] place-items-center rounded-full bg-brand px-1 text-[0.68rem] font-bold text-on-brand">
+          <span key={count} aria-hidden className="num absolute -top-0.5 -end-0.5 grid h-5 min-w-5 animate-[rise_0.5s_var(--ease-milk)] place-items-center rounded-full bg-brand px-1 text-[0.68rem] font-semibold text-on-brand">
             {count > 99 ? '99+' : count}
           </span>
         )}

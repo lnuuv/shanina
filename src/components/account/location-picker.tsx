@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, MapPin, Search } from 'lucide-react'
 import { useLocale } from '@/components/providers/locale'
 import { GOVERNORATES, governorate, isInAmman, searchKey } from '@/lib/jordan'
@@ -34,16 +34,21 @@ export function LocationPicker({ defaultGovernorate, defaultArea, defaultStreet 
   const areaBox = useRef<HTMLDivElement>(null)
 
   type Option = { value: string; label: string; custom?: boolean }
+  // Search keys are built once per governorate, not on every keystroke.
+  const indexed = useMemo(() => (g ? g.areas.map((x) => ({ x, ar: searchKey(x.ar), en: searchKey(x.en) })) : []), [g])
+  // Typing stays instant: the list is filtered from a deferred copy of the text, so React redraws it only
+  // when the browser is free (the same effect as debouncing, without the delay on a fast phone).
+  const deferredQuery = useDeferredValue(query)
   const options = useMemo((): Option[] => {
     if (!g) return []
-    const q = searchKey(query)
-    const list = g.areas
-      .filter((x) => !q || searchKey(x.ar).includes(q) || searchKey(x.en).includes(q))
-      .map((x): Option => ({ value: x.ar, label: x[locale] }))
+    const q = searchKey(deferredQuery)
+    const list = indexed
+      .filter((i) => !q || i.ar.includes(q) || i.en.includes(q))
+      .map(({ x }): Option => ({ value: x.ar, label: x[locale] }))
     const exact = list.some((o) => searchKey(o.label) === q)
-    if (q && !exact && query.trim().length <= 80) list.push({ value: query.trim(), label: t.useCustom.replace('{q}', query.trim()), custom: true })
+    if (q && !exact && deferredQuery.trim().length <= 80) list.push({ value: deferredQuery.trim(), label: t.useCustom.replace('{q}', deferredQuery.trim()), custom: true })
     return list
-  }, [g, query, locale, t.useCustom])
+  }, [g, indexed, deferredQuery, locale, t.useCustom])
 
   // close the popups when clicking elsewhere
   useEffect(() => {

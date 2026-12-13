@@ -1,10 +1,12 @@
 'use client'
 import { useLayoutEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { GlassReveal21st } from '@/components/ui/liquid-glass-logo-reveal'
-import { LOGO_SVG } from './logo-svg'
+import dynamic from 'next/dynamic'
 import { onSceneReady, sceneIsReady } from '@/lib/boot'
 import { useLocale } from '@/components/providers/locale'
+
+// The reveal (WebGL shader + the vector logo) is its own chunk, fetched only for a visitor who sees the intro.
+const SplashReveal = dynamic(() => import('./splash-reveal').then((m) => m.SplashReveal), { ssr: false })
 
 const FLAG = 'alh-splash'
 /** Runs while the HTML is parsed, so a visitor who already saw the intro this session never sees it flash.
@@ -25,6 +27,8 @@ export function Splash() {
   const { locale, dict } = useLocale()
   const pathname = usePathname()
   const [phase, setPhase] = useState<'play' | 'out' | 'done'>('play')
+  // The reveal is mounted only once this visit is known to play the intro (so returning visitors never download it).
+  const [reveal, setReveal] = useState(false)
 
   // Before paint, so a remounted page never flashes the intro for a frame.
   useLayoutEffect(() => {
@@ -38,6 +42,7 @@ export function Splash() {
       return
     }
     root.dataset.splash = 'on'
+    setReveal(true)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const hasScene = pathname === `/${locale}`
     let minDone = false, sceneDone = !hasScene || sceneIsReady(), closed = false
@@ -68,8 +73,7 @@ export function Splash() {
   return (
     <div role="status" aria-live="polite" aria-label={dict.splash.loading}
       className={`splash fixed inset-0 z-[var(--z-splash,200)] bg-[#025E2A] transition-opacity duration-700 ease-[var(--ease-out-soft)] ${phase === 'out' ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
-      <GlassReveal21st logo={LOGO_SVG} originalColors={false} logoColor="#fbf8f1" background="#025E2A" label={dict.splash.loading}
-        loop={false} tileSize={340} logoScale={0.62} finalScale={0.86} tuning={{ startZoom: 2.3, present: 1.8, glide: 1.6 }} className="h-full w-full" />
+      {reveal && <SplashReveal label={dict.splash.loading} />}
     </div>
   )
 }
