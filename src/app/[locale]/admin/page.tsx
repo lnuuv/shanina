@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { AlertTriangle, CircleCheck, CircleDashed, Clock3, Coins, PackageOpen, PauseCircle, Receipt, ShoppingBag, TrendingUp } from 'lucide-react'
+import { AlertTriangle, CircleCheck, ShieldAlert, CircleDashed, Clock3, Coins, PackageOpen, PauseCircle, Receipt, ShoppingBag, TrendingUp } from 'lucide-react'
 import { isLocale, pick } from '@/lib/i18n/config'
 import { fmt } from '@/lib/i18n'
 import { getAdminDictionary } from '@/lib/i18n/admin'
 import { requireRole } from '@/lib/admin/session'
-import { rpc } from '@/lib/admin/rpc'
+import { rpc, rpcOrNull } from '@/lib/admin/rpc'
 import { DEFAULT_CURRENCY, formatDate, formatDateTime, formatMoney, formatNumber, type CurrencySettings } from '@/lib/format'
 import { Empty, Kpi, PageHeader, Panel, StatusPill } from '@/components/admin/ui'
 import { AutoRefresh } from '@/components/admin/controls'
@@ -33,7 +33,10 @@ export default async function OverviewPage({ params, searchParams }: PageProps<'
   if (!isLocale(locale)) notFound()
   const d = getAdminDictionary(locale)
   const s = await requireRole(locale, 'team')
-  const o = await rpc<Overview>('admin_overview')
+  const [o, security] = await Promise.all([
+    rpc<Overview>('admin_overview'),
+    s.can.admin ? rpcOrNull<{ high24h: number }>('admin_security_events', { p: {} }) : Promise.resolve(null),
+  ])
   const c = o.currency ?? DEFAULT_CURRENCY
   const money = (n: number) => formatMoney(n, locale, c)
   const statusName = Object.fromEntries(o.by_status.map((x) => [x.key, pick(x, 'name', locale)]))
@@ -49,6 +52,11 @@ export default async function OverviewPage({ params, searchParams }: PageProps<'
         actions={<AutoRefresh ms={30000} realtime="orders" />} />
 
       {denied && <p role="alert" className="mb-6 rounded-[var(--radius-md)] border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">{d.errors.forbidden}</p>}
+      {security && security.high24h > 0 && (
+        <Link href={`${base}/settings/team#security`} className="mb-6 flex items-center gap-3 rounded-[var(--radius-md)] border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
+          <ShieldAlert size={18} aria-hidden /> {d.team.security.high24h}: <span className="num">{formatNumber(security.high24h, locale)}</span>
+        </Link>
+      )}
       {!o.accepting && (
         <Link href={`${base}/settings#ordering`} className="mb-6 flex items-center gap-3 rounded-[var(--radius-md)] border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning">
           <PauseCircle size={18} aria-hidden /> {d.overview.paused}

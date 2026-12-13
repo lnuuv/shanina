@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
+import { AUTH_COOKIE_OPTIONS } from '@/lib/env'
 
 const LOCALES = ['ar', 'en']
 const DEFAULT_LOCALE = 'ar'
@@ -28,7 +29,7 @@ export async function proxy(req: NextRequest) {
 
   let res = NextResponse.next({ request: req })
   if (seg !== req.cookies.get(LOCALE_COOKIE)?.value) {
-    res.cookies.set(LOCALE_COOKIE, seg, { path: '/', maxAge: 31536000, sameSite: 'lax' })
+    res.cookies.set(LOCALE_COOKIE, seg, { path: '/', maxAge: 31536000, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' })
   }
 
   const rest = pathname.slice(seg.length + 1)
@@ -38,6 +39,7 @@ export async function proxy(req: NextRequest) {
   if (!needsSession || !url || !key) return res
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: AUTH_COOKIE_OPTIONS,
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll: (list) => {

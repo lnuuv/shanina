@@ -19,3 +19,10 @@ export function mediaUrl(path: string | null | undefined): string | null {
 export function realtimeEnabled(): boolean {
   return isSupabaseConfigured() && process.env.NEXT_PUBLIC_REALTIME !== 'off'
 }
+
+/**
+ * Options for Supabase's session cookies: sent over HTTPS only in production, never with cross-site requests
+ * that change data (SameSite=Lax). They are not httpOnly because the dashboard's live updates read the session
+ * in the browser; XSS is kept out by React's escaping and the Content-Security-Policy instead.
+ */
+export const AUTH_COOKIE_OPTIONS = { path: '/', sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production' }

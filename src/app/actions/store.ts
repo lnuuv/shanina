@@ -7,6 +7,7 @@ import { createServiceClient, isServiceConfigured } from '@/lib/supabase/service
 import { createClient, getUser } from '@/lib/supabase/server'
 import { clientIp, dbErrorKey } from '@/lib/request'
 import { rememberOrder } from '@/lib/orders/cookie'
+import { hitLimit, logSecurityEvent } from '@/lib/security'
 import { isLocale } from '@/lib/i18n/config'
 import type { PublicOrder, Quote } from '@/lib/types'
 
@@ -33,6 +34,10 @@ export async function quoteCart(input: QuoteInput): Promise<QuoteResult> {
   const parsed = quoteInput.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'invalid_items' }
   if (!isServiceConfigured()) return { ok: false, error: 'service_unavailable' }
+  if (await hitLimit('quote_ip', await clientIp())) {
+    await logSecurityEvent('quote_rate_limited')
+    return { ok: false, error: 'rate_limited' }
+  }
   const { phone, ...rest } = parsed.data
   const { data, error } = await createServiceClient().rpc('quote_order', {
     payload: { ...rest, customer: phone ? { phone } : undefined },
@@ -93,7 +98,11 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   const { data, error } = await createServiceClient().rpc('place_order', {
     payload, p_user_id: user.id, p_client_ip: await clientIp(),
   })
-  if (error) return { error: dbErrorKey(error) }
+  if (error) {
+    const key = dbErrorKey(error)
+    if (key === 'rate_limited') await logSecurityEvent('order_rate_limited', { userId: user.id, email: user.email })
+    return { error: key }
+  }
   // Remember the name and phone for the next checkout, without overwriting what the customer saved.
   const sb = await createClient()
   await sb.from('profiles').update({ phone: f.phone }).eq('id', user.id).is('phone', null).then(() => null, () => null)
@@ -113,7 +122,11 @@ export async function trackOrder(_prev: TrackState, form: FormData): Promise<Tra
   if (!reference || !phone) return { error: 'not_found', reference, phone }
   if (!isServiceConfigured()) return { error: 'service_unavailable', reference, phone }
   const { data, error } = await createServiceClient().rpc('track_order', { p_reference: reference, p_phone: phone, p_client_ip: await clientIp() })
-  if (error) return { error: dbErrorKey(error), reference, phone }
+  if (error) {
+    const key = dbErrorKey(error)
+    if (key === 'rate_limited') await logSecurityEvent('track_rate_limited', { detail: { reference } })
+    return { error: key, reference, phone }
+  }
   if (!data) return { error: 'not_found', reference, phone }
   return { order: data as PublicOrder, reference, phone }
 }
@@ -127,6 +140,10 @@ export async function subscribeNewsletter(_prev: NewsletterState, form: FormData
   const { error } = await createServiceClient().rpc('subscribe_newsletter', {
     p_email: email.data, p_locale: isLocale(locale) ? locale : 'ar', p_client_ip: await clientIp(),
   })
-  if (error) return { error: dbErrorKey(error) }
+  if (error) {
+    const key = dbErrorKey(error)
+    if (key === 'rate_limited') await logSecurityEvent('newsletter_rate_limited')
+    return { error: key }
+  }
   return { ok: true }
 }

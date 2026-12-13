@@ -5,6 +5,8 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient, isServiceConfigured } from '@/lib/supabase/service'
 import { dbErrorKey } from '@/lib/request'
+import { hitLimit, logSecurityEvent } from '@/lib/security'
+import { imageKind } from '@/lib/file-type'
 
 export type MutationResult = { ok: true; data?: unknown } | { ok: false; error: string }
 
@@ -57,7 +59,14 @@ export async function mutate(op: Op, args: Record<string, unknown> = {}): Promis
   if (!entry) return { ok: false, error: 'invalid_request' }
   const supabase = await createClient()
   const { data, error } = await supabase.rpc(entry.fn, args)
-  if (error) return { ok: false, error: dbErrorKey(error) }
+  if (error) {
+    const key = dbErrorKey(error)
+    if (key === 'forbidden') {
+      const { data: { user } } = await supabase.auth.getUser()
+      await logSecurityEvent('admin_forbidden_action', { severity: 'high', userId: user?.id, email: user?.email, detail: { op } })
+    }
+    return { ok: false, error: key }
+  }
   revalidate(entry.paths)
   return { ok: true, data }
 }
@@ -80,8 +89,11 @@ export async function createTeamMember(input: z.input<typeof newMember>): Promis
     return { ok: false, error: f === 'password' ? 'weak_password' : f === 'email' ? 'invalid_email' : 'invalid_request' }
   }
   const supabase = await createClient()
-  const { data: isAdmin } = await supabase.rpc('is_admin')
-  if (!isAdmin) return { ok: false, error: 'forbidden' }
+  const [{ data: isAdmin }, { data: { user: caller } }] = await Promise.all([supabase.rpc('is_admin'), supabase.auth.getUser()])
+  if (!isAdmin) {
+    await logSecurityEvent('admin_forbidden_action', { severity: 'high', userId: caller?.id, email: caller?.email, detail: { op: 'createTeamMember' } })
+    return { ok: false, error: 'forbidden' }
+  }
   if (!isServiceConfigured()) return { ok: false, error: 'service_unavailable' }
   const { data, error } = await createServiceClient().auth.admin.createUser({
     email: parsed.data.email, password: parsed.data.password, email_confirm: true,
@@ -95,23 +107,41 @@ export async function createTeamMember(input: z.input<typeof newMember>): Promis
   }
   const { error: roleErr } = await supabase.rpc('set_staff_roles', { p_user_id: data.user.id, p_roles: parsed.data.roles })
   if (roleErr) return { ok: false, error: dbErrorKey(roleErr) }
+  await logSecurityEvent('team_member_created', { severity: 'info', userId: caller?.id, email: parsed.data.email, detail: { roles: parsed.data.roles } })
   revalidatePath('/[locale]/admin/settings/team', 'page')
   return { ok: true }
 }
 
-/** Uploads a catalog image to the public "media" bucket as the signed-in user (storage RLS: admins only). */
-const MAX_BYTES = 5 * 1024 * 1024
+/**
+ * Uploads a catalog image to the public "media" bucket as the signed-in user (storage RLS: admins only).
+ * The file must really be a JPEG, PNG or WebP (checked from its first bytes, not the browser's label) and at most
+ * 3 MB — the bucket enforces the same size and types. It is stored under a random name with the detected type.
+ */
+const MAX_BYTES = 3 * 1024 * 1024
+const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const
 export async function uploadMedia(form: FormData): Promise<MutationResult> {
   const file = form.get('file')
-  const folder = String(form.get('folder') ?? 'products').replace(/[^a-z-]/g, '') || 'products'
-  if (!(file instanceof File) || file.size === 0 || file.size > MAX_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+  const folder = String(form.get('folder') ?? 'products').replace(/[^a-z-]/g, '').slice(0, 30) || 'products'
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'forbidden' }
+  if (await hitLimit('upload_user', user.id)) return { ok: false, error: 'rate_limited' }
+  if (!(file instanceof File) || file.size === 0 || file.size > MAX_BYTES) {
+    await logSecurityEvent('upload_rejected', { userId: user.id, email: user.email, detail: { reason: 'size', size: file instanceof File ? file.size : null } })
     return { ok: false, error: 'upload_failed' }
   }
-  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
-  const path = `${folder}/${crypto.randomUUID()}.${ext}`
-  const supabase = await createClient()
-  const { error } = await supabase.storage.from('media').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' })
-  if (error) return { ok: false, error: /row-level|policy|unauthor|403/i.test(error.message) ? 'forbidden' : 'upload_failed' }
+  const kind = imageKind(new Uint8Array(await file.slice(0, 16).arrayBuffer()))
+  if (!kind) {
+    await logSecurityEvent('upload_rejected', { userId: user.id, email: user.email, detail: { reason: 'type', declared: file.type.slice(0, 60), name: file.name.slice(0, 80) } })
+    return { ok: false, error: 'upload_failed' }
+  }
+  const path = `${folder}/${crypto.randomUUID()}.${kind}`
+  const { error } = await supabase.storage.from('media').upload(path, file, { contentType: MIME[kind], upsert: false, cacheControl: '31536000' })
+  if (error) {
+    const denied = /row-level|policy|unauthor|403/i.test(error.message)
+    if (denied) await logSecurityEvent('admin_forbidden_action', { severity: 'high', userId: user.id, email: user.email, detail: { op: 'uploadMedia' } })
+    return { ok: false, error: denied ? 'forbidden' : 'upload_failed' }
+  }
   return { ok: true, data: path }
 }
 
@@ -120,33 +150,42 @@ export async function uploadMedia(form: FormData): Promise<MutationResult> {
  * Both act only on current team members, never on the caller, so a customer's account can't be touched from here.
  */
 const memberId = z.string().uuid()
-async function teamMemberTarget(userId: unknown): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+type Target = { ok: true; id: string; caller: { id: string; email?: string } } | { ok: false; error: string }
+async function teamMemberTarget(userId: unknown, op: string): Promise<Target> {
   const parsed = memberId.safeParse(userId)
   if (!parsed.success) return { ok: false, error: 'invalid_request' }
   const supabase = await createClient()
   const [{ data: isAdmin }, { data: { user } }] = await Promise.all([supabase.rpc('is_admin'), supabase.auth.getUser()])
-  if (!isAdmin || !user) return { ok: false, error: 'forbidden' }
+  if (!isAdmin || !user) {
+    await logSecurityEvent('admin_forbidden_action', { severity: 'high', userId: user?.id, email: user?.email, detail: { op } })
+    return { ok: false, error: 'forbidden' }
+  }
   if (user.id === parsed.data) return { ok: false, error: 'not_self' }
   if (!isServiceConfigured()) return { ok: false, error: 'service_unavailable' }
   const { data: staff } = await supabase.rpc('admin_staff')
   if (!(staff as { user_id: string }[] | null)?.some((m) => m.user_id === parsed.data)) return { ok: false, error: 'not_found' }
-  return { ok: true, id: parsed.data }
+  return { ok: true, id: parsed.data, caller: { id: user.id, email: user.email } }
 }
 
 export async function setMemberPassword(input: { user_id: string; password: string }): Promise<MutationResult> {
   if (!newMember.shape.password.safeParse(input.password).success) return { ok: false, error: 'weak_password' }
-  const target = await teamMemberTarget(input.user_id)
+  const target = await teamMemberTarget(input.user_id, 'setMemberPassword')
   if (!target.ok) return target
-  const { error } = await createServiceClient().auth.admin.updateUserById(target.id, { password: input.password })
+  const service = createServiceClient()
+  const { error } = await service.auth.admin.updateUserById(target.id, { password: input.password })
   if (error) {
     console.warn('set member password failed:', error.status, error.code)
     return { ok: false, error: error.code === 'weak_password' ? 'weak_password' : 'generic' }
   }
+  // The old password may be known to someone else: end every session the member had open.
+  const { error: endErr } = await service.rpc('revoke_user_sessions', { p_user_id: target.id })
+  if (endErr) console.warn('revoke sessions failed:', endErr.code)
+  await logSecurityEvent('team_password_set', { severity: 'info', userId: target.caller.id, email: target.caller.email, detail: { member: target.id } })
   return { ok: true }
 }
 
 export async function deleteMember(input: { user_id: string }): Promise<MutationResult> {
-  const target = await teamMemberTarget(input.user_id)
+  const target = await teamMemberTarget(input.user_id, 'deleteMember')
   if (!target.ok) return target
   // Roles go first, with the caller's session: the database audits it and refuses to remove the last admin.
   const supabase = await createClient()
@@ -158,6 +197,7 @@ export async function deleteMember(input: { user_id: string }): Promise<Mutation
     console.warn('delete member failed:', error.status, error.code)
     return { ok: false, error: 'generic' }
   }
+  await logSecurityEvent('team_member_deleted', { severity: 'info', userId: target.caller.id, email: target.caller.email, detail: { member: target.id } })
   revalidatePath('/[locale]/admin/settings/team', 'page')
   return { ok: true }
 }

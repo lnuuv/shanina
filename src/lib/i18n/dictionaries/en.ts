@@ -119,7 +119,7 @@ export const en = {
     emailInvalid: 'This email address is not valid or was rejected. Check it or use another one.', notConfirmed: 'This email is not confirmed yet. Open the confirmation message we sent you, then sign in.', haveAccount: 'Already have an account?', noAccount: 'New here?', invalid: 'Email or password is incorrect.',
     checkEmail: 'Account created. Check your email if confirmation is required, then sign in.', guestNote: 'Sign in to place orders and follow them all in one place.', checkoutNote: 'To place an order, sign in or create an account (name, email, mobile number).',
     profile: 'My details', profileLede: 'Used automatically when you order.', save: 'Save changes', saved: 'Your details were saved.',
-    passwordHint: 'At least 8 characters.', order: 'Order', date: 'Date', status: 'Status', total: 'Total', view: 'View',
+    passwordHint: 'At least 10 characters, with a letter and a number.', order: 'Order', date: 'Date', status: 'Status', total: 'Total', view: 'View',
     location: {
       title: 'Where you live', hint: 'Choose your governorate and area, then type your street name.', governorate: 'Governorate', area: 'Area', street: 'Street name',
       chooseGov: 'Choose a governorate', chooseGovFirst: 'Choose a governorate first', searchArea: 'Search for your area…', pickArea: 'Choose your area from the list.',
