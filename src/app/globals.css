@@ -313,7 +313,8 @@ dialog.filter-sheet[open] { animation: sheet-up 0.45s var(--ease-out-soft); }
 .atable tbody tr { transition: background-color 0.15s; }
 .atable tbody tr:hover { background: color-mix(in oklab, var(--surface-2) 70%, transparent); }
 .atable .num, .atable td.num { font-variant-numeric: tabular-nums; }
-.atable td.num { white-space: nowrap; }
+/* numbers and references (MAD-9B5D1382) never break across lines */
+.atable td.num, .atable td > a.num, .atable td > span.num { white-space: nowrap; }
 .a-input { min-height: 2.5rem; border-radius: var(--radius-sm); font-size: 0.9rem; padding-inline: 0.75rem; }
 .a-label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--ink-soft); margin-bottom: 0.35rem; }
 dialog.a-dialog { margin: auto; max-height: min(92dvh, 900px); width: min(640px, calc(100vw - 2rem)); padding: 0; border-radius: var(--radius-lg); background: var(--bg); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.45); }

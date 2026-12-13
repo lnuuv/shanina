@@ -59,12 +59,13 @@ export default async function InventoryPage({ params, searchParams }: PageProps<
                 <th className="!text-end">{d.products.threshold}</th><th className="!text-end">{d.inventory.value}</th><th>{d.inventory.nextExpiry}</th><th className="!text-end">{d.inventory.batches}</th></tr></thead>
               <tbody>
                 {res.items.map((i) => (
-                  <tr key={i.inventory_id} className={i.archived ? 'opacity-60' : ''}>
+                  <tr key={i.inventory_id}>
                     <td>
                       <Link href={`${base}/${i.inventory_id}`} className="flex items-center gap-3">
-                        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-surface-2"><ProductVisual visual={i.visual} size="thumb" /></span>
+                        {/* archived items are dimmed by their picture and name only, so the small grey text stays readable */}
+                        <span className={`h-10 w-10 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-surface-2 ${i.archived ? 'opacity-50 grayscale' : ''}`}><ProductVisual visual={i.visual} size="thumb" /></span>
                         <span className="min-w-0">
-                          <span className="block truncate font-medium hover:underline">{pick(i, 'name', locale)}</span>
+                          <span className={`block truncate font-medium hover:underline ${i.archived ? 'text-ink-soft' : ''}`}>{pick(i, 'name', locale)}</span>
                           <span className="num block text-xs text-muted">{i.sku ?? '—'} · {i.unit}{!i.track_stock ? ` · ${d.inventory.filters.untracked}` : ''}</span>
                         </span>
                       </Link>

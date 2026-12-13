@@ -14,6 +14,8 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next?: st
   const a = dict.account
   const error = !state?.error ? null
     : state.error === 'invalid' ? a.invalid
+    : state.error === 'not_confirmed' ? a.notConfirmed
+    : state.error === 'invalid_email' || state.error === 'email_rejected' ? a.emailInvalid
     : state.error === 'password' ? a.passwordHint
     : state.error === 'signup_failed' ? a.signupFailed
     : errorMessage(dict, state.error)

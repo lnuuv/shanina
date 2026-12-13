@@ -30,6 +30,9 @@ function useWidth<T extends HTMLElement>() {
  * Every column is a focusable hit target with a tooltip; the max is labeled on its cap;
  * a table view carries every value without hovering.
  */
+/** Arabic dates carry right-to-left marks ("13‏/12"); inside the left-to-right SVG they reorder to "1312/". */
+const axisText = (s: string) => s.replace(/[\u200e\u200f\u061c]/g, '')
+
 export function ColumnChart({ data, title, height = 220, tableLabel, emptyText }: { data: Point[]; title: string; height?: number; tableLabel: string; emptyText?: string }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
@@ -76,7 +79,7 @@ export function ColumnChart({ data, title, height = 220, tableLabel, emptyText }
                     <text className="chart-axis" x={cx} y={yTop - 6} textAnchor="middle" style={{ fill: 'var(--ink)', fontWeight: 600 }}>{p.display}</text>
                   )}
                   {(i % every === 0 || i === data.length - 1) && (
-                    <text className="chart-axis" x={cx} y={height - 6} textAnchor="middle">{p.short ?? p.label}</text>
+                    <text className="chart-axis" x={cx} y={height - 6} textAnchor="middle">{axisText(p.short ?? p.label)}</text>
                   )}
                 </g>
               )

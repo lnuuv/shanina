@@ -30,7 +30,11 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
   if (!isSupabaseConfigured()) return { error: 'service_unavailable', email }
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword(parsed.data)
-  if (error) return { error: error.status === 429 ? 'rate_limited' : 'invalid', email }
+  if (error) {
+    // The visitor sees one message; the log keeps the reason (no email or password) for support.
+    console.warn('sign-in failed:', error.status, error.code)
+    return { error: error.status === 429 ? 'rate_limited' : error.code === 'email_not_confirmed' ? 'not_confirmed' : 'invalid', email }
+  }
   redirect(safeNext(form.get('next'), `/${locale}/account`))
 }
 
@@ -59,7 +63,10 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
       emailRedirectTo: `${SITE_URL}/api/auth/callback?locale=${locale}&next=${encodeURIComponent(safeNext(form.get('next'), `/${locale}/account`))}`,
     },
   })
-  if (error) return { error: error.status === 429 ? 'rate_limited' : 'signup_failed', email }
+  if (error) {
+    console.warn('sign-up failed:', error.status, error.code)
+    return { error: error.status === 429 ? 'rate_limited' : error.code === 'email_address_invalid' ? 'email_rejected' : 'signup_failed', email }
+  }
   // With email confirmation enabled there is no session yet.
   if (!data.session) return { info: 'check_email', email }
   redirect(safeNext(form.get('next'), `/${locale}/account`))

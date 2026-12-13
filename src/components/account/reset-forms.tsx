@@ -25,7 +25,7 @@ export function ForgotPasswordForm() {
       <input type="hidden" name="locale" value={locale} />
       <div><label htmlFor="r-email" className="label mb-2 block">{dict.account.email}</label>
         <input id="r-email" name="email" type="email" required maxLength={254} autoComplete="email" dir="ltr" defaultValue={state?.email} className="input text-start rtl:text-end" /></div>
-      {state?.error && <p role="alert" className="rounded-[var(--radius-md)] bg-danger-soft p-3 text-sm text-danger">{errorMessage(dict, state.error)}</p>}
+      {state?.error && <p role="alert" className="rounded-[var(--radius-md)] bg-danger-soft p-3 text-sm text-danger">{state.error === 'invalid_email' ? dict.account.emailInvalid : errorMessage(dict, state.error)}</p>}
       <button className="btn btn-primary btn-lg w-full" disabled={pending}>
         {pending && <Loader2 size={18} className="animate-spin" aria-hidden />}{r.send}
       </button>

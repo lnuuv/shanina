@@ -1,8 +1,8 @@
 'use client'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2, UserPlus } from 'lucide-react'
-import { createTeamMember } from '@/app/actions/admin'
+import { KeyRound, Loader2, Trash2, UserPlus } from 'lucide-react'
+import { createTeamMember, deleteMember, setMemberPassword } from '@/app/actions/admin'
 import { adminError } from '@/lib/i18n/admin'
 import { useAdmin } from './provider'
 import { useMutation } from './use-mutation'
@@ -54,8 +54,8 @@ export function AddMember({ serviceReady }: { serviceReady: boolean }) {
           })
         }}>
           <label><span className="a-label">{d.team.fullName}</span><input name="full_name" required maxLength={100} className="input a-input" /></label>
-          <label><span className="a-label">{d.team.email}</span><input name="email" type="email" required dir="ltr" autoComplete="off" className="input a-input" /></label>
-          <label><span className="a-label">{d.team.password}</span><input name="password" type="text" required minLength={10} maxLength={72} dir="ltr" autoComplete="new-password" className="input a-input font-mono" /></label>
+          <label><span className="a-label">{d.team.email}</span><input name="email" type="email" required dir="ltr" autoComplete="off" autoCapitalize="off" spellCheck={false} className="input a-input" /></label>
+          <label><span className="a-label">{d.team.password}</span><input name="password" type="text" required minLength={10} maxLength={72} dir="ltr" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} data-1p-ignore data-lpignore="true" className="input a-input font-mono" /></label>
           <fieldset>
             <legend className="a-label">{d.team.roles}</legend>
             <div className="space-y-2">
@@ -72,6 +72,47 @@ export function AddMember({ serviceReady }: { serviceReady: boolean }) {
             <button className="btn btn-primary btn-sm" disabled={pending || roles.length === 0}>{pending && <Loader2 size={14} className="animate-spin" aria-hidden />}{d.team.invite}</button>
           </div>
         </form>
+      )}
+    </Dialog>
+  )
+}
+
+/** Another member's login: set a new password, or delete the account (past orders and notes stay). */
+export function MemberActions({ userId, name, serviceReady }: { userId: string; name: string; serviceReady: boolean }) {
+  const { d, toast } = useAdmin()
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  if (!serviceReady) return null
+  return (
+    <Dialog title={`${d.team.manage} — ${name}`} trigger={(open) => <button type="button" onClick={open} className="btn btn-ghost btn-sm"><KeyRound size={15} aria-hidden />{d.team.manage}</button>}>
+      {(close) => (
+        <div className="grid gap-6">
+          <form className="grid gap-3" onSubmit={(e) => {
+            e.preventDefault()
+            const password = String(new FormData(e.currentTarget).get('password') ?? '')
+            start(async () => {
+              const res = await setMemberPassword({ user_id: userId, password })
+              if (!res.ok) { toast(adminError(d, res.error), 'error'); return }
+              toast(d.team.passwordSet); close()
+            })
+          }}>
+            <label><span className="a-label">{d.team.newPassword}</span>
+              <input name="password" type="text" required minLength={10} maxLength={72} dir="ltr" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+                data-1p-ignore data-lpignore="true" className="input a-input font-mono" /></label>
+            <div className="flex justify-end"><button className="btn btn-primary btn-sm" disabled={pending}>{pending && <Loader2 size={14} className="animate-spin" aria-hidden />}{d.team.setPassword}</button></div>
+          </form>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <p className="max-w-xs text-xs text-muted">{d.team.deleteConfirm}</p>
+            <button type="button" className="btn btn-ghost btn-sm text-danger" disabled={pending} onClick={() => {
+              if (!window.confirm(`${d.team.deleteAccount} — ${name}\n${d.team.deleteConfirm}`)) return
+              start(async () => {
+                const res = await deleteMember({ user_id: userId })
+                if (!res.ok) { toast(adminError(d, res.error), 'error'); return }
+                toast(d.team.deleted); close(); router.refresh()
+              })
+            }}><Trash2 size={15} aria-hidden />{d.team.deleteAccount}</button>
+          </div>
+        </div>
       )}
     </Dialog>
   )

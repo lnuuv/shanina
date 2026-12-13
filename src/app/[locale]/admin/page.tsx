@@ -155,7 +155,7 @@ export default async function OverviewPage({ params, searchParams }: PageProps<'
               <ul className="space-y-1.5 text-xs">
                 {o.last_jobs.map((j, i) => (
                   <li key={i} className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5">{j.ok ? <CircleCheck size={13} className="text-success" aria-hidden /> : <AlertTriangle size={13} className="text-danger" aria-hidden />}<span className="font-mono">{j.job}</span></span>
+                    <span className="flex items-center gap-1.5">{j.ok ? <CircleCheck size={13} className="text-success" aria-hidden /> : <AlertTriangle size={13} className="text-danger" aria-hidden />}<span title={j.job}>{(d.overview.jobNames as Record<string, string>)[j.job] ?? j.job}</span></span>
                     <span className="num text-muted">{formatDateTime(j.started_at, locale)}</span>
                   </li>
                 ))}
