@@ -117,6 +117,7 @@ export const en = {
   about: {
     eyebrow: 'Our story', since: 'Since', factsTitle: 'At a glance', name: 'Name', founded: 'Since', ordering: 'Ordering',
     orderingValue: 'Online, cash on delivery',
+    findUs: 'Find us', mapBadge: 'Location', mapHint: 'Click to expand', openInMaps: 'Open in Google Maps',
   },
   contact: {
     title: 'Contact', lede: 'Questions about an order or our products? Reach us through the channels below.',

@@ -114,6 +114,7 @@ export const ar: Dictionary = {
   about: {
     eyebrow: 'حكايتنا', since: 'منذ', factsTitle: 'باختصار', name: 'الاسم', founded: 'منذ', ordering: 'الطلب',
     orderingValue: 'أونلاين، والدفع عند الاستلام',
+    findUs: 'موقعنا', mapBadge: 'الموقع', mapHint: 'اضغط للتوسيع', openInMaps: 'افتح في خرائط Google',
   },
   contact: {
     title: 'تواصل معنا', lede: 'لديك سؤال عن طلب أو عن منتجاتنا؟ تواصل معنا عبر القنوات التالية.',
