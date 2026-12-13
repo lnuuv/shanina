@@ -14,6 +14,9 @@ function secret() {
   const s = process.env.ORDER_COOKIE_SECRET
   return s && s.length >= 16 ? s : null
 }
+/** Whether this server can remember orders at all (the cookie needs ORDER_COOKIE_SECRET). */
+export const canRememberOrders = () => secret() !== null
+
 const sign = (data: string, key: string) => createHmac('sha256', key).update(data).digest('base64url')
 
 export async function rememberOrder(reference: string, phone: string) {

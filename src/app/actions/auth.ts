@@ -94,3 +94,38 @@ export async function updateProfile(_prev: ProfileState, form: FormData): Promis
   await supabase.auth.updateUser({ data: { full_name: parsed.data.full_name, phone: parsed.data.phone } }).catch(() => null)
   return { ok: true }
 }
+
+export type ResetState = { error?: string; sent?: boolean; email?: string } | null
+
+/**
+ * "Forgot password": Supabase emails a one-time link → /api/auth/callback (code → session) → /reset-password.
+ * The answer is the same whether or not the email has an account, so the form can't be used to find customers.
+ */
+export async function requestPasswordReset(_prev: ResetState, form: FormData): Promise<ResetState> {
+  const locale = isLocale(String(form.get('locale'))) ? String(form.get('locale')) : 'ar'
+  const email = String(form.get('email') ?? '').trim()
+  const parsed = creds.shape.email.safeParse(email)
+  if (!parsed.success) return { error: 'invalid_email', email }
+  if (!isSupabaseConfigured()) return { error: 'service_unavailable', email }
+  const supabase = await createClient()
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+    redirectTo: `${SITE_URL}/api/auth/callback?locale=${locale}&next=${encodeURIComponent(`/${locale}/reset-password`)}`,
+  })
+  if (error?.status === 429) return { error: 'rate_limited', email }
+  return { sent: true, email }
+}
+
+/** Sets a new password for the session the reset link opened, then continues to the account page. */
+export async function updatePassword(_prev: ResetState, form: FormData): Promise<ResetState> {
+  const locale = isLocale(String(form.get('locale'))) ? String(form.get('locale')) : 'ar'
+  const password = String(form.get('password') ?? '')
+  if (!creds.shape.password.safeParse(password).success) return { error: 'password' }
+  if (password !== String(form.get('confirm') ?? '')) return { error: 'mismatch' }
+  if (!isSupabaseConfigured()) return { error: 'service_unavailable' }
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'expired' }
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) return { error: error.code === 'same_password' ? 'same' : error.status === 429 ? 'rate_limited' : 'generic' }
+  redirect(`/${locale}/account?password=changed`)
+}

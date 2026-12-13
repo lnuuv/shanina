@@ -386,7 +386,10 @@ dialog.a-nav::backdrop { background: rgb(0 0 0 / 0.5); }
 .lgt-header .lgt-lbl { display: none; opacity: 1; }
 .lgt-header .lgt-li[data-active] .lgt-lbl, .lgt-header .lgt-li[data-lit] .lgt-lbl { display: inline; }
 .lgt-header .lgt-lens { top: -4px; bottom: -4px; }
-@media (min-width: 1280px) { .lgt-header .lgt-lbl { display: inline; opacity: .92; } .lgt-header .lgt-item { padding-inline: 16px; } }
+/* the labels are text on the pill, so the resting colour stays readable (≥ 4.5:1); the lens marks the active item */
+.lgt-header .lgt-item, .lgt-header [data-travel] .lgt-li[data-active]:not([data-lit]) .lgt-item { color: color-mix(in oklab, var(--on-brand) 92%, transparent); }
+.lgt-header .lgt-item:hover, .lgt-header .lgt-li[data-active] .lgt-item, .lgt-header .lgt-li[data-lit] .lgt-item { color: var(--on-brand); }
+@media (min-width: 1280px) { .lgt-header .lgt-lbl { display: inline; } .lgt-header .lgt-item { padding-inline: 16px; } }
 
 @media (prefers-reduced-motion: reduce) { .lgt-item, .lgt-lbl, .lgt-ic, .lgt-lens { transition: none; } .lgt-dock .lgt-li[data-active] .lgt-item { transform: none; } }
 @media (forced-colors: active) { .lgt-list { border: 1px solid CanvasText; } .lgt-li[data-active] .lgt-item { outline: 2px solid Highlight; } }

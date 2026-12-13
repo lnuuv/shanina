@@ -4,7 +4,7 @@ import { MapPin } from 'lucide-react'
 import type { Dictionary } from '@/lib/i18n'
 import { href, pick, type Locale } from '@/lib/i18n/config'
 import type { Category, StoreSettings } from '@/lib/types'
-import { displayPhone, telHref, whatsappHref } from '@/lib/format'
+import { cleanLink, displayPhone, telHref, whatsappHref } from '@/lib/format'
 import { brandName } from '@/lib/seo'
 import { mapLocation } from '@/lib/maps'
 import { NewsletterForm } from './newsletter-form'
@@ -14,14 +14,14 @@ const SOCIAL_LABELS: Record<string, string> = { instagram: 'Instagram', facebook
 export function SiteFooter({ locale, dict, settings, categories }: { locale: Locale; dict: Dictionary; settings: StoreSettings; categories: Category[] }) {
   const c = settings.contact
   const place = mapLocation(c, locale)
-  const social = Object.entries(settings.social ?? {}).filter(([, v]) => typeof v === 'string' && v.startsWith('http')) as [string, string][]
+  const social = Object.entries(settings.social ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].startsWith('http')).map(([k, v]) => [k, cleanLink(v)] as const)
   const year = new Date().getFullYear()
   const name = brandName(settings, locale)
   return (
     <footer className="relative mt-24 overflow-hidden bg-green-950 text-cream-100 dark:bg-[#040c07]">
       {/* pasture horizon line */}
       <svg aria-hidden viewBox="0 0 1440 80" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-10 w-full text-bg"><path d="M0 0h1440v28c-180 30-360 44-540 34S540 20 360 24 120 52 0 44z" fill="currentColor" /></svg>
-      <div className="container-x relative grid gap-12 pb-28 pt-24 md:pb-12 lg:grid-cols-[1.3fr_2fr]">
+      <div className="container-x relative grid grid-cols-[minmax(0,1fr)] gap-12 pb-28 pt-24 md:pb-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)]">
         <div className="space-y-6">
           <div className="flex items-center gap-4">
             <Image src="/brand/logo-256.webp" alt="" width={72} height={72} className="rounded-full" />
@@ -37,7 +37,7 @@ export function SiteFooter({ locale, dict, settings, categories }: { locale: Loc
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 [&>*]:min-w-0">
           <div>
             <h2 className="eyebrow !text-honey-500">{dict.footer.shop}</h2>
             <ul className="mt-4 space-y-2.5 text-[0.95rem] text-cream-100/80">
@@ -62,7 +62,7 @@ export function SiteFooter({ locale, dict, settings, categories }: { locale: Loc
               <li><Link className="link-underline" href={href(locale, '/about')}>{dict.nav.about}</Link></li>
               {c?.phone && <li><a className="link-underline ltr inline-block" href={telHref(c.phone)}>{displayPhone(c.phone)}</a></li>}
               {c?.whatsapp && <li><a className="link-underline" href={whatsappHref(c.whatsapp)} target="_blank" rel="noopener noreferrer">{dict.contact.whatsapp}</a></li>}
-              {c?.email && <li><a className="link-underline" href={`mailto:${c.email}`}>{c.email}</a></li>}
+              {c?.email && <li><a className="link-underline break-all" href={`mailto:${c.email}`}>{c.email}</a></li>}
               <li className="text-cream-100/70">{place.address}</li>
               <li><a className="link-underline inline-flex items-center gap-1.5" href={place.url} target="_blank" rel="noopener noreferrer"><MapPin size={14} aria-hidden />{dict.about.openInMaps}</a></li>
             </ul>

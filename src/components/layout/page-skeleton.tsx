@@ -1,5 +1,5 @@
 /** Shown at once while a page that needs the server (account, checkout, tracking…) is on its way. */
-export default function Loading() {
+export function PageSkeleton() {
   return (
     <div className="container-x pb-16 pt-10 md:pt-16" aria-busy="true">
       <div className="skeleton h-4 w-24" />

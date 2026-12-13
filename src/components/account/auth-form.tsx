@@ -33,7 +33,11 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next?: st
       )}
       <div><label htmlFor="a-email" className="label mb-2 block">{a.email}</label>
         <input id="a-email" name="email" type="email" required maxLength={254} autoComplete="email" dir="ltr" defaultValue={state?.email} className="input text-start rtl:text-end" /></div>
-      <div><label htmlFor="a-pass" className="label mb-2 block">{a.password}</label>
+      <div>
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <label htmlFor="a-pass" className="label block">{a.password}</label>
+          {mode === 'login' && <Link href={href(locale, '/forgot-password')} className="text-sm text-ink-soft underline underline-offset-4 hover:text-ink">{a.reset.forgot}</Link>}
+        </div>
         <input id="a-pass" name="password" type="password" required minLength={8} maxLength={72} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} dir="ltr" className="input text-start rtl:text-end" aria-describedby={mode === 'register' ? 'a-pass-h' : undefined} />
         {mode === 'register' && <p id="a-pass-h" className="hint mt-1.5">{a.passwordHint}</p>}</div>
       {error && <p role="alert" className="rounded-[var(--radius-md)] bg-danger-soft p-3 text-sm text-danger">{error}</p>}

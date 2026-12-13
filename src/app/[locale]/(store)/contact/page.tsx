@@ -5,7 +5,7 @@ import { AtSign, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { href, isLocale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n'
 import { getStoreConfig } from '@/lib/data/catalog'
-import { displayPhone, telHref, whatsappHref } from '@/lib/format'
+import { cleanLink, displayPhone, telHref, whatsappHref } from '@/lib/format'
 import { businessJsonLd, JsonLd, pageMetadata } from '@/lib/seo'
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/contact'>): Promise<Metadata> {
@@ -31,7 +31,7 @@ export default async function ContactPage({ params }: PageProps<'/[locale]/conta
   const c = s.contact
   const address = locale === 'ar' ? c?.address_ar : c?.address_en
   const days = s.hours?.days
-  const instagram = typeof s.social?.instagram === 'string' && s.social.instagram.startsWith('https://') ? s.social.instagram : null
+  const instagram = typeof s.social?.instagram === 'string' && s.social.instagram.startsWith('https://') ? cleanLink(s.social.instagram) : null
   const channels = [
     c?.whatsapp && { icon: MessageCircle, label: dict.contact.whatsapp, value: displayPhone(c.whatsapp), href: whatsappHref(c.whatsapp), ltr: true },
     c?.phone && { icon: Phone, label: dict.contact.phone, value: displayPhone(c.phone), href: telHref(c.phone), ltr: true },

@@ -19,8 +19,9 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/account'
   return pageMetadata({ locale, title: getDictionary(locale).account.title, path: '/account', noindex: true })
 }
 
-export default async function AccountPage({ params }: PageProps<'/[locale]/account'>) {
+export default async function AccountPage({ params, searchParams }: PageProps<'/[locale]/account'>) {
   const { locale } = await params
+  const passwordChanged = (await searchParams).password === 'changed'
   if (!isLocale(locale)) notFound()
   const dict = getDictionary(locale)
   const supabase = await createClient()
@@ -38,6 +39,7 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
 
   return (
     <div className="container-x pb-16 pt-10 md:pt-16">
+      {passwordChanged && <p role="status" className="mb-8 rounded-[var(--radius-md)] bg-success-soft p-3 text-sm text-success">{dict.account.reset.done}</p>}
       <header className="mb-12 flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="eyebrow mb-3">{dict.account.title}</p>

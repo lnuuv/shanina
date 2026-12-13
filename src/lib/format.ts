@@ -128,3 +128,15 @@ export function looksLikePhone(p: string | null | undefined): boolean {
 export const telHref = (p: string) => `tel:${intlPhone(p)}`
 /** Opens a WhatsApp chat (app on phones, web on computers). */
 export const whatsappHref = (p: string) => `https://wa.me/${intlPhone(p).replace(/\D/g, '')}`
+
+/** Tracking parameters that share sheets add to a link (utm_*, Instagram's igsh/hvrq…), dropped before showing it. */
+const TRACKING_PARAM = /^(utm_\w+|igsh|igshid|hvrq|fbclid|gclid|si|ref_src)$/i
+export function cleanLink(url: string): string {
+  try {
+    const u = new URL(url)
+    for (const k of [...u.searchParams.keys()]) if (TRACKING_PARAM.test(k)) u.searchParams.delete(k)
+    return u.toString()
+  } catch {
+    return url
+  }
+}

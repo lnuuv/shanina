@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { SITE_URL } from '@/lib/env'
 import { locales, type Locale } from '@/lib/i18n/config'
 import type { StoreSettings } from '@/lib/types'
+import { cleanLink } from '@/lib/format'
 
 export function brandName(s: StoreSettings | undefined, l: Locale) {
   return (l === 'ar' ? s?.brand?.name_ar : s?.brand?.name_en) || (l === 'ar' ? 'ألبان مرج الحمام' : 'Marj Alhamam Dairy')
@@ -41,7 +42,7 @@ export function pageMetadata(opts: { locale: Locale; settings?: StoreSettings; t
 /** schema.org business entity built only from configured settings (no invented fields). */
 export function businessJsonLd(s: StoreSettings | undefined, locale: Locale) {
   const c = s?.contact
-  const sameAs = Object.values(s?.social ?? {}).filter((v): v is string => typeof v === 'string' && v.startsWith('http'))
+  const sameAs = Object.values(s?.social ?? {}).filter((v): v is string => typeof v === 'string' && v.startsWith('http')).map(cleanLink)
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': s?.brand?.schema_type || 'Store',
