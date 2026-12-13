@@ -106,6 +106,13 @@ export const en = {
     signInPrompt: 'Sign in to see all your orders automatically.', itemsCount: plural({ one: '1 item', other: '{n} items' }), details: 'Details', payment: 'Payment', paymentStatus: { pending: 'To be paid on pickup', paid: 'Paid', failed: 'Failed', refunded: 'Refunded', partially_refunded: 'Partially refunded', voided: 'Voided' },
   },
   account: {
+    reset: {
+      forgot: 'Forgot your password?', title: 'Reset your password', lede: 'Enter the email you registered with and we will send you a link to set a new password.',
+      send: 'Send reset link', sent: 'If this email is registered with us, you will get a message with a link to set a new password. Check your spam folder too.',
+      back: 'Back to sign in', newTitle: 'New password', newLede: 'Choose a new password for your account.', newPassword: 'New password',
+      confirm: 'Confirm password', save: 'Save password', mismatch: 'The passwords do not match.', same: 'Choose a password different from your old one.',
+      expired: 'This reset link has expired or was already used. Request a new one.', requestNew: 'Request a new link', done: 'Your password has been changed.',
+    },
     signupFailed: 'We could not create the account. The email may already be registered.', orderDetails: 'Order details', orderNotFound: 'This order is not linked to your account.',
     title: 'My account', orders: 'My orders', noOrders: 'You have not placed an order with this account yet.', signOut: 'Sign out',
     signIn: 'Sign in', signUp: 'Create account', email: 'Email', password: 'Password', fullName: 'Full name', phone: 'Mobile number',

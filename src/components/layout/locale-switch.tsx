@@ -29,7 +29,12 @@ function SwitchLink({ to, className = '', full = false }: Props & { to: string }
 /** Keeps the query string (shop filters, search). Reading it needs the browser, hence the Suspense boundary. */
 function WithQuery(props: Props) {
   const base = useAlternatePath()
-  const qs = useSearchParams()?.toString()
+  const { locale } = useLocale()
+  const params = new URLSearchParams(useSearchParams()?.toString())
+  // "next" (where login sends you back to) is a path in the current language: switch it too.
+  const next = params.get('next')
+  if (next) params.set('next', next.replace(/^\/(ar|en)(?=\/|$|\?)/, `/${otherLocale(locale)}`))
+  const qs = params.toString()
   return <SwitchLink {...props} to={qs ? `${base}?${qs}` : base} />
 }
 

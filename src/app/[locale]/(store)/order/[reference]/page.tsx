@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { CheckCircle2 } from 'lucide-react'
 import { href, isLocale } from '@/lib/i18n/config'
 import { fmt, getDictionary } from '@/lib/i18n'
-import { phoneForOrder } from '@/lib/orders/cookie'
+import { canRememberOrders, phoneForOrder } from '@/lib/orders/cookie'
 import { lookupOrder } from '@/lib/orders/lookup'
 import { DEFAULT_CURRENCY, formatMoney } from '@/lib/format'
 import { OrderView } from '@/components/orders/order-view'
@@ -28,8 +28,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/[l
   if (!isLocale(locale)) notFound()
   const dict = getDictionary(locale)
   const reference = decodeURIComponent(raw).toUpperCase()
-  const placed = (await searchParams).placed === '1'
   const phone = await phoneForOrder(reference)
+  // "?placed=1" comes from the checkout redirect. It only counts when this browser placed that order
+  // (its signed cookie holds the reference), so a typed link can't show a success message or empty the cart.
+  const placed = (await searchParams).placed === '1' && (phone !== null || !canRememberOrders())
   const order = phone ? await lookupOrder(reference, phone) : null
   const trackHref = href(locale, `/track?ref=${encodeURIComponent(reference)}`)
 

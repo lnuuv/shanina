@@ -8,7 +8,7 @@ export default function NotFound() {
   return (
     <div className="container-x grid min-h-[60dvh] place-items-center py-20 text-center">
       <div className="max-w-lg">
-        <p className="num font-display text-[length:var(--text-display-xl)] leading-none text-brand/25">404</p>
+        <p aria-hidden className="num font-display text-[length:var(--text-display-xl)] leading-none text-brand/60">404</p>
         <h1 className="mt-4 font-display text-[length:var(--text-display-sm)]">{dict.states.notFound}</h1>
         <p className="mt-3 text-ink-soft">{dict.states.notFoundHint}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">

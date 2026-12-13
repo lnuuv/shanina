@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { businessDate, daysUntil, displayPhone, formatMoney, looksLikePhone, normalizePhone, weightLabel, weightPrice } from './format'
+import { businessDate, daysUntil, displayPhone, formatMoney, looksLikePhone, normalizePhone, weightLabel, weightPrice, cleanLink } from './format'
 
 describe('normalizePhone (mirrors public.normalize_phone)', () => {
   it.each([
@@ -60,4 +60,12 @@ describe('looksLikePhone', () => {
     ['0791234567', true], ['+962 79 123 4567', true], ['٠٧٩١٢٣٤٥٦٧', true],
     ['12345', false], ['', false], [null, false], ['1234567890123456', false],
   ])('%s → %s', (p, ok) => expect(looksLikePhone(p)).toBe(ok))
+})
+
+describe('cleanLink', () => {
+  it('drops share-sheet tracking parameters', () => {
+    expect(cleanLink('https://www.instagram.com/shop.name?utm_source=ig_web_button_share_sheet&hvrq=ZDNl')).toBe('https://www.instagram.com/shop.name')
+    expect(cleanLink('https://example.com/p?id=3&utm_medium=x')).toBe('https://example.com/p?id=3')
+  })
+  it('leaves other links alone', () => expect(cleanLink('not a url')).toBe('not a url'))
 })

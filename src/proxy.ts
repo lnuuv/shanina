@@ -32,7 +32,7 @@ export async function proxy(req: NextRequest) {
   }
 
   const rest = pathname.slice(seg.length + 1)
-  const needsSession = /^\/(admin|account|checkout|login|register|track)(\/|$)/.test(rest)
+  const needsSession = /^\/(admin|account|checkout|login|register|track|forgot-password|reset-password)(\/|$)/.test(rest)
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!needsSession || !url || !key) return res
