@@ -127,7 +127,7 @@ export const en = {
   },
   contact: {
     title: 'Contact', lede: 'Questions about an order or our products? Reach us through the channels below.',
-    phone: 'Phone', whatsapp: 'WhatsApp', instagram: 'Instagram', email: 'Email', address: 'Address', hours: 'Opening hours', map: 'Open in maps',
+    phone: 'Phone', whatsapp: 'WhatsApp', whatsappCta: 'Chat with us on WhatsApp', whatsappGreeting: 'Hello, I have a question', instagram: 'Instagram', email: 'Email', address: 'Address', hours: 'Opening hours', map: 'Open in maps',
     notSet: 'Contact details will appear here once the store publishes them.', orderHelp: 'About an existing order?', orderHelpCta: 'Track it here',
     days: { sat: 'Saturday', sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday' }, closedDay: 'Closed',
   },

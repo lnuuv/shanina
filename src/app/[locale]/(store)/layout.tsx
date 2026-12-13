@@ -10,6 +10,7 @@ import { SiteHeader } from '@/components/layout/site-header'
 import { BottomNav } from '@/components/layout/bottom-nav'
 import { Splash, splashInitScript } from '@/components/brand/splash'
 import { SiteFooter } from '@/components/layout/site-footer'
+import { WhatsAppButton } from '@/components/layout/whatsapp-button'
 import type { StoreConfig } from '@/lib/types'
 
 /** The smallest order any enabled way of ordering accepts, so the cart can say how far away it is. */
@@ -38,6 +39,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<'/[l
       <main id="main" className="pb-[var(--bottom-nav-h)] lg:pb-0">{children}</main>
       <SiteFooter locale={locale} dict={dict} settings={settings} categories={categories} />
       <BottomNav />
+      <WhatsAppButton number={settings.contact?.whatsapp} dict={dict} />
       <CartDrawer />
     </CartProvider>
   )
