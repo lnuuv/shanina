@@ -156,7 +156,7 @@ const en = {
     phone: 'Phone', whatsapp: 'WhatsApp', email: 'Email', addressEn: 'Address (English)', addressAr: 'Address (Arabic)', mapUrl: 'Map link (Google Maps URL)', mapName: 'Map location name', mapLat: 'Latitude', mapLng: 'Longitude',
     social: 'Social links', hoursHint: 'Leave all days empty to accept orders at any time.', open: 'Opens', close: 'Closes', closed: 'Closed',
     accepting: 'Accept new orders', enforceHours: 'Only accept orders during opening hours', pausedEn: 'Paused message (English)', pausedAr: 'Paused message (Arabic)',
-    maxQty: 'Max quantity per item', maxItems: 'Max lines per order', cash: 'Cash on delivery', online: 'Online payment',
+    maxQty: 'Max quantity per item', maxItems: 'Max lines per order', cash: 'Cash on pickup', online: 'Online payment',
     onlineUnavailable: 'No payment provider is integrated yet, so online payment cannot be enabled. See DEPLOYMENT.md.',
     taxRate: 'Tax rate (%)', taxInclusive: 'Prices include tax', taxApplyFee: 'Apply tax to the delivery fee', taxConfirmed: 'Confirmed with the accountant',
     storyConfirmed: 'Approved by the business', titleEn: 'Title (English)', titleAr: 'Title (Arabic)', bodyEn: 'Text (English)', bodyAr: 'Text (Arabic)',
