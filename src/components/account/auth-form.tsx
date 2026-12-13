@@ -40,7 +40,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next?: st
           <label htmlFor="a-pass" className="label block">{a.password}</label>
           {mode === 'login' && <Link href={href(locale, '/forgot-password')} className="text-sm text-ink-soft underline underline-offset-4 hover:text-ink">{a.reset.forgot}</Link>}
         </div>
-        <input id="a-pass" name="password" type="password" required minLength={8} maxLength={72} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} dir="ltr" className="input text-start rtl:text-end" aria-describedby={mode === 'register' ? 'a-pass-h' : undefined} />
+        <input id="a-pass" name="password" type="password" required minLength={mode === 'login' ? 8 : 10} maxLength={72} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} dir="ltr" className="input text-start rtl:text-end" aria-describedby={mode === 'register' ? 'a-pass-h' : undefined} />
         {mode === 'register' && <p id="a-pass-h" className="hint mt-1.5">{a.passwordHint}</p>}</div>
       {error && <p role="alert" className="rounded-[var(--radius-md)] bg-danger-soft p-3 text-sm text-danger">{error}</p>}
       {state?.info === 'check_email' && <p role="status" className="rounded-[var(--radius-md)] bg-success-soft p-3 text-sm text-success">{a.checkEmail}</p>}

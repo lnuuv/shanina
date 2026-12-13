@@ -7,6 +7,7 @@ import { safeNext } from '@/lib/safe-next'
 import { isLocale } from '@/lib/i18n/config'
 import { looksLikePhone } from '@/lib/format'
 import { GOVERNORATES } from '@/lib/jordan'
+import { clientIp, hitLimit, isBlocked, logSecurityEvent } from '@/lib/security'
 
 export type AuthState = { error?: string; info?: string; email?: string; full_name?: string; phone?: string; governorate?: string; area?: string; street?: string } | null
 
@@ -21,6 +22,8 @@ const LOCATION_FIELDS = new Set(['governorate', 'area', 'street'])
 
 
 const creds = z.object({ email: z.string().trim().toLowerCase().email().max(254), password: z.string().min(8).max(72) })
+/** New passwords (sign-up, reset): at least 10 characters, with a letter and a digit. Supabase stores only a bcrypt hash. */
+const newPassword = z.string().min(10).max(72).refine((p) => /\p{L}/u.test(p) && /\d/.test(p))
 
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
   const locale = isLocale(String(form.get('locale'))) ? String(form.get('locale')) : 'ar'
@@ -28,11 +31,21 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
   const email = String(form.get('email') ?? '')
   if (!parsed.success) return { error: 'invalid', email }
   if (!isSupabaseConfigured()) return { error: 'service_unavailable', email }
+  // Brute-force guard: only failed attempts count, per visitor address and per account.
+  const ip = await clientIp()
+  if (await isBlocked('login_ip', ip) || await isBlocked('login_email', parsed.data.email)) {
+    await logSecurityEvent('login_blocked', { severity: 'high', email: parsed.data.email })
+    return { error: 'rate_limited', email }
+  }
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword(parsed.data)
   if (error) {
-    // The visitor sees one message; the log keeps the reason (no email or password) for support.
+    // The visitor sees one message; the log keeps the reason (no password) for support and monitoring.
     console.warn('sign-in failed:', error.status, error.code)
+    if (error.code !== 'email_not_confirmed') {
+      await Promise.all([hitLimit('login_ip', ip), hitLimit('login_email', parsed.data.email)])
+      await logSecurityEvent('login_failed', { email: parsed.data.email, detail: { code: error.code ?? String(error.status) } })
+    }
     return { error: error.status === 429 ? 'rate_limited' : error.code === 'email_not_confirmed' ? 'not_confirmed' : 'invalid', email }
   }
   redirect(safeNext(form.get('next'), `/${locale}/account`))
@@ -42,6 +55,7 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   const locale = isLocale(String(form.get('locale'))) ? String(form.get('locale')) : 'ar'
   const email = String(form.get('email') ?? '')
   const parsed = creds.extend({
+    password: newPassword,
     full_name: z.string().trim().min(1).max(100),
     phone: z.string().trim().max(40).refine(looksLikePhone),
     ...location,
@@ -54,6 +68,10 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     }
   }
   if (!isSupabaseConfigured()) return { error: 'service_unavailable', email }
+  if (await hitLimit('signup_ip', await clientIp())) {
+    await logSecurityEvent('signup_blocked', { email: parsed.data.email })
+    return { error: 'rate_limited', email }
+  }
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email, password: parsed.data.password,
@@ -114,6 +132,13 @@ export async function requestPasswordReset(_prev: ResetState, form: FormData): P
   const parsed = creds.shape.email.safeParse(email)
   if (!parsed.success) return { error: 'invalid_email', email }
   if (!isSupabaseConfigured()) return { error: 'service_unavailable', email }
+  const [ipOver, emailOver] = await Promise.all([hitLimit('reset_ip', await clientIp()), hitLimit('reset_email', parsed.data)])
+  if (ipOver || emailOver) {
+    await logSecurityEvent('reset_blocked', { email: parsed.data })
+    // Same answer as a normal request (the form must not reveal anything), but no email is sent.
+    return ipOver ? { error: 'rate_limited', email } : { sent: true, email }
+  }
+  await logSecurityEvent('reset_requested', { severity: 'info', email: parsed.data })
   const supabase = await createClient()
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
     redirectTo: `${SITE_URL}/api/auth/callback?locale=${locale}&next=${encodeURIComponent(`/${locale}/reset-password`)}`,
@@ -126,13 +151,17 @@ export async function requestPasswordReset(_prev: ResetState, form: FormData): P
 export async function updatePassword(_prev: ResetState, form: FormData): Promise<ResetState> {
   const locale = isLocale(String(form.get('locale'))) ? String(form.get('locale')) : 'ar'
   const password = String(form.get('password') ?? '')
-  if (!creds.shape.password.safeParse(password).success) return { error: 'password' }
+  if (!newPassword.safeParse(password).success) return { error: 'password' }
   if (password !== String(form.get('confirm') ?? '')) return { error: 'mismatch' }
   if (!isSupabaseConfigured()) return { error: 'service_unavailable' }
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'expired' }
+  if (await hitLimit('password_user', user.id)) return { error: 'rate_limited' }
   const { error } = await supabase.auth.updateUser({ password })
-  if (error) return { error: error.code === 'same_password' ? 'same' : error.status === 429 ? 'rate_limited' : 'generic' }
+  if (error) return { error: error.code === 'same_password' ? 'same' : error.code === 'weak_password' ? 'password' : error.status === 429 ? 'rate_limited' : 'generic' }
+  // Whoever else had a session (another device, someone who knew the old password) is signed out.
+  await supabase.auth.signOut({ scope: 'others' }).catch(() => null)
+  await logSecurityEvent('password_changed', { severity: 'info', userId: user.id, email: user.email })
   redirect(`/${locale}/account?password=changed`)
 }

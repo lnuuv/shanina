@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import type { Locale } from '@/lib/i18n/config'
+import { logSecurityEvent } from '@/lib/security'
 
 export type Role = 'admin' | 'staff' | 'warehouse'
 export type AdminSession = {
@@ -30,6 +31,9 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
 export async function requireRole(locale: Locale, need: keyof AdminSession['can']) {
   const s = await getAdminSession()
   if (!s) redirect(`/${locale}/login?next=/${locale}/admin`)
-  if (!s.can[need]) redirect(`/${locale}/admin?denied=1`)
+  if (!s.can[need]) {
+    await logSecurityEvent('admin_denied', { userId: s.userId, email: s.email, detail: { need, roles: s.roles } })
+    redirect(`/${locale}/admin?denied=1`)
+  }
   return s
 }

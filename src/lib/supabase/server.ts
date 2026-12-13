@@ -1,7 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
+import { AUTH_COOKIE_OPTIONS, SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
 
 /**
  * Per-request client acting as the visitor / signed-in user (anon or authenticated role).
@@ -10,6 +10,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
 export async function createClient() {
   const cookieStore = await cookies()
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    cookieOptions: AUTH_COOKIE_OPTIONS,
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (list) => {
