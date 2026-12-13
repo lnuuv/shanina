@@ -38,6 +38,8 @@ export default async function OverviewPage({ params, searchParams }: PageProps<'
   const money = (n: number) => formatMoney(n, locale, c)
   const statusName = Object.fromEntries(o.by_status.map((x) => [x.key, pick(x, 'name', locale)]))
   const base = `/${locale}/admin`
+  // delivery is switched off for now, so its readiness check is not shown
+  o.checklist = o.checklist.filter((x) => x.key !== 'delivery')
   const missing = o.checklist.filter((x) => !x.ok)
   const firstName = (s.fullName || s.email).split(/[\s@]/)[0]
 

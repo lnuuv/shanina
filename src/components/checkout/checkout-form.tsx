@@ -1,7 +1,7 @@
 'use client'
 import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { AlertCircle, ArrowLeft, Banknote, Loader2, Lock, ShoppingBag, Tag, X } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Banknote, Loader2, Lock, ShoppingBag, Store, Tag, X } from 'lucide-react'
 import { placeOrder, quoteCart, type CheckoutState } from '@/app/actions/store'
 import { linePayload, useCart } from '@/components/cart/cart-context'
 import { useLocale } from '@/components/providers/locale'
@@ -169,6 +169,13 @@ export function CheckoutForm({ orderTypes, zones, methods, orders, userEmail, pr
           ) : <input type="hidden" name="order_type" value={orderType} />}
 
           {orderTypes.length === 0 && <p className="text-danger">{dict.errors.order_type_unavailable}</p>}
+
+          {type && !needsAddress && (
+            <p className="flex items-start gap-3 rounded-[var(--radius-md)] bg-brand-soft p-4 text-sm">
+              <Store size={18} aria-hidden className="mt-0.5 shrink-0 text-brand" />
+              <span><span className="block font-semibold">{pick(type, 'name', locale)}</span>{dict.checkout.pickupNote}</span>
+            </p>
+          )}
 
           {needsAddress && (
             <div className="grid gap-5 sm:grid-cols-2">

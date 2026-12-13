@@ -28,10 +28,10 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
   if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/account`)}`)
   const [{ data: orders }, { data: team }, { data: prof }] = await Promise.all([
     supabase.rpc('my_orders'), supabase.rpc('is_team'),
-    supabase.from('profiles').select('full_name, phone').eq('id', user.id).maybeSingle(),
+    supabase.from('profiles').select('full_name, phone, governorate, area, street').eq('id', user.id).maybeSingle(),
   ])
   const list = (orders ?? []) as MyOrder[]
-  const meta = user.user_metadata as { full_name?: string; phone?: string } | undefined
+  const meta = user.user_metadata as { full_name?: string; phone?: string; governorate?: string; area?: string; street?: string } | undefined
   const fullName = prof?.full_name || meta?.full_name || ''
   const phone = prof?.phone || meta?.phone || ''
   const name = fullName || user.email
@@ -53,7 +53,7 @@ export default async function AccountPage({ params }: PageProps<'/[locale]/accou
       <section aria-labelledby="profile-h" className="mb-14">
         <h2 id="profile-h" className="font-display text-2xl">{dict.account.profile}</h2>
         <p className="mb-5 mt-1 text-sm text-muted">{dict.account.profileLede}</p>
-        <ProfileForm name={fullName} phone={phone} />
+        <ProfileForm name={fullName} phone={phone} governorate={prof?.governorate || meta?.governorate} area={prof?.area || meta?.area} street={prof?.street || meta?.street} />
       </section>
       <section aria-labelledby="orders-h">
         <h2 id="orders-h" className="mb-6 font-display text-2xl">{dict.account.orders}</h2>

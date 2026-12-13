@@ -77,7 +77,7 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
         <Kpi label={d.analytics.customers} value={formatNumber(a.summary.customers, locale)} />
         <Kpi label={d.analytics.units} value={formatNumber(a.summary.units, locale)} />
         <Kpi label={d.analytics.discounts} value={money(a.summary.discounts)} />
-        <Kpi label={d.analytics.fees} value={money(a.summary.fees)} />
+        {a.summary.fees > 0 && <Kpi label={d.analytics.fees} value={money(a.summary.fees)} />}
         <Kpi label={d.analytics.returns} value={money(a.summary.returns)} tone={a.summary.returns > 0 ? 'warn' : undefined} />
       </div>
 

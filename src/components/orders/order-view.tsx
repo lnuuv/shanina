@@ -76,7 +76,7 @@ export function OrderView({ order, locale, dict, idPrefix = '' }: { order: Publi
           <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
             <div className="flex justify-between"><dt className="text-ink-soft">{dict.cart.subtotal}</dt><dd className="num">{money(order.totals.subtotal)}</dd></div>
             {order.totals.discount > 0 && <div className="flex justify-between text-success"><dt>{dict.cart.discount}</dt><dd className="num">− {money(order.totals.discount)}</dd></div>}
-            <div className="flex justify-between"><dt className="text-ink-soft">{dict.cart.delivery}</dt><dd className="num">{order.totals.fee > 0 ? money(order.totals.fee) : dict.checkout.free}</dd></div>
+            {order.totals.fee > 0 && <div className="flex justify-between"><dt className="text-ink-soft">{dict.cart.delivery}</dt><dd className="num">{money(order.totals.fee)}</dd></div>}
             {order.totals.tax > 0 && <div className="flex justify-between text-muted"><dt>{order.tax_inclusive ? dict.checkout.taxIncluded : dict.checkout.tax}</dt><dd className="num">{money(order.totals.tax)}</dd></div>}
             <div className="flex justify-between border-t border-line pt-3 text-base font-semibold"><dt>{dict.cart.total}</dt><dd className="num">{money(order.totals.total)}</dd></div>
           </dl>
