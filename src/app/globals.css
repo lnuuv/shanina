@@ -401,6 +401,7 @@ dialog.a-nav::backdrop { background: rgb(0 0 0 / 0.5); }
 .lgt-actions .lgt-lens { top: -4px; bottom: -4px; }
 @media (min-width: 768px) { .lgt-actions .icon-btn { width: 40px; height: 40px; } }
 
-/* opening splash: the page is not scrollable until it has gone */
-html:not([data-splash='off']) body { overflow: hidden; }
+/* opening splash: the page is not scrollable while it is on screen. Opt-in ('on' is set only by the store's splash),
+   so pages without it (the dashboard), visitors without JavaScript and a remounted page are never locked. */
+html[data-splash='on'] body { overflow: hidden; }
 html[data-splash='off'] .splash { display: none; }
