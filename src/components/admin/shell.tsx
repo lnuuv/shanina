@@ -17,7 +17,7 @@ const GROUPS: { key: 'sell' | 'catalog' | 'stock' | 'people' | 'store'; items: I
   { key: 'sell', items: [
     { href: '', key: 'overview', icon: LayoutDashboard, need: 'team' },
     { href: '/orders', key: 'orders', icon: ShoppingBag, need: 'team' },
-    { href: '/delivery', key: 'delivery', icon: Truck, need: 'team' },
+    { href: '/delivery', key: 'delivery', icon: Truck, need: 'staff' },
   ] },
   { key: 'catalog', items: [
     { href: '/products', key: 'products', icon: Package, need: 'admin' },

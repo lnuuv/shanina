@@ -68,9 +68,6 @@ export function CartSummary({ onCheckout }: { onCheckout?: () => void }) {
         <span className="text-ink-soft">{dict.cart.subtotal} <span className="text-sm text-muted">({plural(locale, dict.cart.items, count)})</span></span>
         <span className="num text-lg font-semibold">{quote ? formatMoney(quote.subtotal, locale, currency) : quoting ? '…' : formatMoney(items.reduce((s, i) => s + i.price * i.quantity, 0), locale, currency)}</span>
       </div>
-      <div className="flex items-baseline justify-between text-sm text-muted">
-        <span>{dict.cart.delivery}</span><span>{dict.cart.calculatedAtCheckout}</span>
-      </div>
       {quoting && <p className="text-sm text-muted" aria-live="polite">{dict.cart.checking}</p>}
       {hasErrors && <p className="rounded-[var(--radius-md)] bg-danger-soft p-3 text-sm text-danger" role="alert">{dict.cart.changed}</p>}
       {quoteError && <p className="rounded-[var(--radius-md)] bg-danger-soft p-3 text-sm text-danger" role="alert">{errorMessage(dict, quoteError)}</p>}

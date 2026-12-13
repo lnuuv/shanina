@@ -203,7 +203,7 @@ export default async function OrderDetailPage({ params }: PageProps<'/[locale]/a
             </div>
           </Panel>
 
-          <Panel title={d.orders.delivery}>
+          <Panel title={o.order_type.needs_address ? d.orders.delivery : d.orders.fulfilment}>
             <Dl rows={[
               [d.orders.orderType, pick(o.order_type, 'name', locale)],
               ...(o.zone ? [[d.orders.zone, pick(o.zone, 'name', locale)] as [string, React.ReactNode]] : []),

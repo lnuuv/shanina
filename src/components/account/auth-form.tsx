@@ -6,6 +6,7 @@ import { signIn, signUp, type AuthState } from '@/app/actions/auth'
 import { useLocale } from '@/components/providers/locale'
 import { errorMessage } from '@/lib/i18n'
 import { href } from '@/lib/i18n/config'
+import { LocationPicker } from './location-picker'
 
 export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next?: string }) {
   const { locale, dict } = useLocale()
@@ -27,6 +28,7 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next?: st
           <div><label htmlFor="a-phone" className="label mb-2 block">{a.phone}</label>
             <input id="a-phone" name="phone" type="tel" inputMode="tel" required minLength={9} maxLength={40} autoComplete="tel" dir="ltr" placeholder="07X XXX XXXX"
               defaultValue={state?.phone} className="input num text-start rtl:text-end" /></div>
+          <LocationPicker key={`${state?.governorate}-${state?.area}`} defaultGovernorate={state?.governorate} defaultArea={state?.area} defaultStreet={state?.street} />
         </>
       )}
       <div><label htmlFor="a-email" className="label mb-2 block">{a.email}</label>
