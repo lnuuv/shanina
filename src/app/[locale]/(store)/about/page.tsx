@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import type { Metadata } from 'next'
@@ -7,9 +8,8 @@ import { getDictionary } from '@/lib/i18n'
 import { getStoreConfig } from '@/lib/data/catalog'
 import { brandName, pageMetadata } from '@/lib/seo'
 import { Reveal } from '@/components/ui/reveal'
-import { GlassReveal21st } from '@/components/ui/liquid-glass-logo-reveal'
 import { LocationMap } from '@/components/ui/expand-map'
-import { googleMapsUrl } from '@/lib/maps'
+import { mapLocation } from '@/lib/maps'
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/about'>): Promise<Metadata> {
   const { locale } = await params
@@ -28,10 +28,7 @@ export default async function AboutPage({ params }: PageProps<'/[locale]/about'>
   const story = s.story
   const since = s.brand?.since
   const name = brandName(s, locale)
-  const c = s.contact
-  const mapName = c?.map_name?.trim() || name
-  const address = (locale === 'ar' ? c?.address_ar || c?.address_en : c?.address_en || c?.address_ar) || ''
-  const mapLink = googleMapsUrl(c)
+  const place = mapLocation(s.contact, locale)
   return (
     <>
       <section className="relative overflow-hidden">
@@ -45,7 +42,7 @@ export default async function AboutPage({ params }: PageProps<'/[locale]/about'>
           <Reveal delay={0.05} className="relative mx-auto aspect-square w-full max-w-[440px]">
             <div aria-hidden className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_45%,var(--brand-soft),transparent_68%)]" />
             <div className="absolute inset-[12%] rounded-full shadow-[0_40px_80px_-40px_rgb(var(--shadow-color)/0.6)]">
-              <GlassReveal21st label={name} className="h-full w-full rounded-full" />
+              <Image src="/brand/logo.webp" alt={name} fill sizes="(max-width: 768px) 80vw, 440px" className="rounded-full object-contain" priority />
             </div>
             {since && <span className="num absolute -bottom-2 end-4 rounded-full bg-ink px-5 py-2 font-display text-lg text-bg">{dict.about.since} {since}</span>}
           </Reveal>
@@ -59,12 +56,12 @@ export default async function AboutPage({ params }: PageProps<'/[locale]/about'>
             {since && <Fact label={dict.about.founded} value={String(since)} num />}
             {s.payment?.cash_enabled && <Fact label={dict.about.ordering} value={dict.about.orderingValue} />}
           </dl>
-          {mapLink && (
+          {(
             <Reveal className="mt-14">
               <h2 className="mb-6 font-display text-3xl">{dict.about.findUs}</h2>
               <div className="flex flex-col items-start gap-10">
-                <LocationMap location={mapName} coordinates={address || mapName} badge={dict.about.mapBadge} hint={dict.about.mapHint} />
-                <a href={mapLink} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
+                <LocationMap location={place.name} coordinates={place.address} badge={dict.about.mapBadge} hint={dict.about.mapHint} />
+                <a href={place.url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
                   <ExternalLink size={15} aria-hidden />{dict.about.openInMaps}
                 </a>
               </div>

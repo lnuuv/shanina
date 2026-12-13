@@ -348,11 +348,13 @@ dialog.a-nav::backdrop { background: rgb(0 0 0 / 0.5); }
   -webkit-tap-highlight-color: transparent; color: color-mix(in oklab, var(--on-brand) 72%, transparent); transition: color .24s ease, transform .32s cubic-bezier(.2,.8,.2,1); }
 .lgt-item:hover { color: var(--on-brand); }
 .lgt-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 999px; }
-.lgt-li[data-active] .lgt-item { color: var(--on-brand); }
+.lgt-li[data-active] .lgt-item, .lgt-li[data-lit] .lgt-item { color: var(--on-brand); }
+.lgt[data-travel] .lgt-li[data-active]:not([data-lit]) .lgt-item { color: color-mix(in oklab, var(--on-brand) 72%, transparent); transform: none; }
 .lgt-ic { position: relative; display: grid; place-items: center; transition: filter .24s ease; }
-.lgt-li[data-active] .lgt-ic { filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.75)) drop-shadow(0 0 10px rgb(255 255 255 / 0.35)); }
+.lgt-li[data-active] .lgt-ic, .lgt-li[data-lit] .lgt-ic { filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.75)) drop-shadow(0 0 10px rgb(255 255 255 / 0.35)); }
 .lgt-lbl { white-space: nowrap; font-weight: 500; letter-spacing: -0.01em; opacity: 0; transition: opacity .24s ease; }
-.lgt-li[data-active] .lgt-lbl { opacity: 1; }
+.lgt-li[data-active] .lgt-lbl, .lgt-li[data-lit] .lgt-lbl { opacity: 1; }
+.lgt[data-travel] .lgt-li[data-active]:not([data-lit]) .lgt-lbl { opacity: 0; }
 .lgt-badge { position: absolute; top: -6px; inset-inline-end: -9px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
   background: var(--accent); color: #1b1206; font-size: 0.6rem; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px var(--brand); }
 
@@ -371,16 +373,30 @@ dialog.a-nav::backdrop { background: rgb(0 0 0 / 0.5); }
 .lgt-dock .lgt-li { flex: 1 1 0; min-width: 0; height: 100%; }
 .lgt-dock .lgt-item { width: 100%; height: 100%; flex-direction: column; gap: 2px; min-width: 44px; }
 .lgt-dock .lgt-lbl { position: absolute; bottom: 5px; font-size: 0.62rem; line-height: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.lgt-dock .lgt-li[data-active] .lgt-item { transform: translateY(-7px); }
+.lgt-dock .lgt-li[data-active] .lgt-item, .lgt-dock .lgt-li[data-lit] .lgt-item { transform: translateY(-7px); }
 .lgt-dock .lgt-lens { top: -9px; bottom: -9px; }
 
 /* header — desktop: inline pill, label on the active item (and on every item from xl) */
 .lgt-header .lgt-list { height: 46px; padding: 0 4px; }
 .lgt-header .lgt-item { height: 100%; gap: 8px; padding-inline: 14px; font-size: 0.9rem; }
 .lgt-header .lgt-lbl { display: none; opacity: 1; }
-.lgt-header .lgt-li[data-active] .lgt-lbl { display: inline; }
+.lgt-header .lgt-li[data-active] .lgt-lbl, .lgt-header .lgt-li[data-lit] .lgt-lbl { display: inline; }
 .lgt-header .lgt-lens { top: -4px; bottom: -4px; }
 @media (min-width: 1280px) { .lgt-header .lgt-lbl { display: inline; opacity: .92; } .lgt-header .lgt-item { padding-inline: 16px; } }
 
 @media (prefers-reduced-motion: reduce) { .lgt-item, .lgt-lbl, .lgt-ic, .lgt-lens { transition: none; } .lgt-dock .lgt-li[data-active] .lgt-item { transform: none; } }
 @media (forced-colors: active) { .lgt-list { border: 1px solid CanvasText; } .lgt-li[data-active] .lgt-item { outline: 2px solid Highlight; } }
+
+/* actions pill: header utilities (search, language, theme, account, cart) */
+.lgt-actions .lgt-list { height: 46px; padding: 0 4px; gap: 0; }
+.lgt-actions .lgt-act { align-items: center; }
+.lgt-actions .icon-btn { color: color-mix(in oklab, var(--on-brand) 78%, transparent); background: transparent; width: 38px; height: 40px; min-width: 0; }
+.lgt-actions .icon-btn:hover, .lgt-actions .icon-btn:focus-visible { color: var(--on-brand); background: transparent; }
+.lgt-actions .icon-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 999px; }
+.lgt-actions .bg-brand { background: var(--accent); color: #1b1206; box-shadow: 0 0 0 2px var(--brand); }
+.lgt-actions .lgt-lens { top: -4px; bottom: -4px; }
+@media (min-width: 768px) { .lgt-actions .icon-btn { width: 40px; height: 40px; } }
+
+/* opening splash: the page is not scrollable until it has gone */
+html:not([data-splash='off']) body { overflow: hidden; }
+html[data-splash='off'] .splash { display: none; }

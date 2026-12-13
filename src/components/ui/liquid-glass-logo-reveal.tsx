@@ -1093,7 +1093,7 @@ function startEngine(
 /* ------------------------------------------------------------------ *
  * GlassReveal21st
  * ------------------------------------------------------------------ */
-export type GlassReveal21stProps = Omit<GlassIconRevealProps, "logo">
+export type GlassReveal21stProps = Omit<GlassIconRevealProps, "logo"> & { logo?: string }
 
 /** Every prop is optional and overrides the baked-in look; `tuning` merges into it */
 export function GlassReveal21st({ tuning, ...props }: GlassReveal21stProps) {

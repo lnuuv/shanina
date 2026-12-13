@@ -6,9 +6,10 @@ export const ar: Dictionary = {
   nav: {
     home: 'الرئيسية', shop: 'المتجر', categories: 'الأقسام', about: 'حكايتنا', contact: 'تواصل معنا', cart: 'السلة',
     track: 'تتبّع الطلب', more: 'المزيد', account: 'حسابي', signIn: 'تسجيل الدخول', menu: 'القائمة', close: 'إغلاق',
-    primary: 'التنقل الرئيسي', mobile: 'تنقل سريع', search: 'ابحث عن منتج',
+    primary: 'التنقل الرئيسي', utilities: 'أدوات الموقع', mobile: 'تنقل سريع', search: 'ابحث عن منتج',
   },
   theme: { label: 'المظهر', light: 'فاتح', dark: 'داكن', toLight: 'التبديل إلى المظهر الفاتح', toDark: 'التبديل إلى المظهر الداكن' },
+  splash: { loading: 'جارٍ تحميل ألبان مرج الحمام' },
   announcement: { dismiss: 'إخفاء الإعلان', label: 'إعلان' },
   actions: {
     addToCart: 'أضف إلى السلة', added: 'تمت الإضافة', viewCart: 'عرض السلة', checkout: 'إتمام الطلب', continueShopping: 'متابعة التسوق',
