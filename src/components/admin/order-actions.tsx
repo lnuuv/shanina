@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react'
 import { useAdmin } from './provider'
 import { useMutation } from './use-mutation'
 import { pick } from '@/lib/i18n/config'
-import { formatMoney } from '@/lib/format'
+import { formatDateTime, formatMoney } from '@/lib/format'
 
 type Next = { key: string; name_en: string; name_ar: string }
 
@@ -40,20 +40,53 @@ export function StatusChanger({ orderId, next }: { orderId: string; next: Next[]
   )
 }
 
-export function NoteForm({ orderId }: { orderId: string }) {
-  const { d } = useAdmin()
+type Note = { id: string; body: string; created_at: string; author: string | null }
+
+/**
+ * Internal notes with optimistic UI: a new note appears in the list at once (marked "saving"), is removed again
+ * if the server refuses it (the text goes back into the box), and is replaced by the saved note when the page refreshes.
+ */
+export function OrderNotes({ orderId, notes }: { orderId: string; notes: Note[] }) {
+  const { d, locale } = useAdmin()
   const { run, busy } = useMutation()
   const [body, setBody] = useState('')
+  const [pending, setPending] = useState<Note[]>([])
+  const [synced, setSynced] = useState(notes)
+  // when the server's list arrives, the saved notes replace their 'saving' copies
+  if (notes !== synced) { setSynced(notes); setPending(pending.filter((p) => !notes.some((n) => n.body === p.body))) }
+  const shown = [...pending, ...notes]
   return (
-    <form className="space-y-2" onSubmit={async (e) => {
-      e.preventDefault()
-      if (!body.trim()) return
-      if (await run('addOrderNote', { p_order_id: orderId, p_body: body.trim() })) setBody('')
-    }}>
-      <label className="sr-only" htmlFor="note-body">{d.orders.addNote}</label>
-      <textarea id="note-body" value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={2000} className="input a-input min-h-20 py-2" placeholder={d.orders.internalHint} />
-      <button className="btn btn-secondary btn-sm" disabled={busy || !body.trim()}>{busy && <Loader2 size={14} className="animate-spin" aria-hidden />}{d.orders.addNote}</button>
-    </form>
+    <>
+      <form className="space-y-2" onSubmit={async (e) => {
+        e.preventDefault()
+        const text = body.trim()
+        if (!text) return
+        const temp: Note = { id: `pending-${crypto.randomUUID()}`, body: text, created_at: new Date().toISOString(), author: null }
+        setPending((p) => [temp, ...p])
+        setBody('')
+        if (!(await run('addOrderNote', { p_order_id: orderId, p_body: text }))) {
+          setPending((p) => p.filter((n) => n.id !== temp.id))
+          setBody(text)
+        }
+      }}>
+        <label className="sr-only" htmlFor="note-body">{d.orders.addNote}</label>
+        <textarea id="note-body" value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={2000} className="input a-input min-h-20 py-2" placeholder={d.orders.internalHint} />
+        <button className="btn btn-secondary btn-sm" disabled={busy || !body.trim()}>{busy && <Loader2 size={14} className="animate-spin" aria-hidden />}{d.orders.addNote}</button>
+      </form>
+      {shown.length > 0 && (
+        <ul className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
+          {shown.map((n) => {
+            const saving = n.id.startsWith('pending-')
+            return (
+              <li key={n.id} className={saving ? 'opacity-60' : undefined} aria-busy={saving || undefined}>
+                <p className="whitespace-pre-wrap">{n.body}</p>
+                <p className="mt-1 text-xs text-muted">{saving ? d.common.saving : <>{n.author ?? '—'} · <span className="num">{formatDateTime(n.created_at, locale)}</span></>}</p>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </>
   )
 }
 

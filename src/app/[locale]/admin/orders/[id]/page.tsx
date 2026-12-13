@@ -11,7 +11,7 @@ import { DEFAULT_CURRENCY, displayPhone, formatDate, formatDateTime, formatMoney
 import { getStoreConfig } from '@/lib/data/catalog'
 import { Dl, PageHeader, Panel, StatusPill } from '@/components/admin/ui'
 import { ActionButton, AutoRefresh, PrintButton } from '@/components/admin/controls'
-import { NoteForm, RefundButtons, ReturnForm, StatusChanger } from '@/components/admin/order-actions'
+import { OrderNotes, RefundButtons, ReturnForm, StatusChanger } from '@/components/admin/order-actions'
 
 type Named = { key: string; name_en: string; name_ar: string }
 type Detail = {
@@ -237,17 +237,7 @@ export default async function OrderDetailPage({ params }: PageProps<'/[locale]/a
           </Panel>
 
           <Panel title={d.orders.internalNotes} className="no-print">
-            <NoteForm orderId={o.order.id} />
-            {o.notes.length > 0 && (
-              <ul className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
-                {o.notes.map((n) => (
-                  <li key={n.id}>
-                    <p className="whitespace-pre-wrap">{n.body}</p>
-                    <p className="mt-1 text-xs text-muted">{n.author ?? '—'} · <span className="num">{formatDateTime(n.created_at, locale)}</span></p>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <OrderNotes orderId={o.order.id} notes={o.notes} />
           </Panel>
         </div>
       </div>

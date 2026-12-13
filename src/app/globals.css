@@ -361,7 +361,7 @@ dialog.a-nav::backdrop { background: rgb(0 0 0 / 0.5); }
 .lgt-li[data-active] .lgt-lbl, .lgt-li[data-lit] .lgt-lbl { opacity: 1; }
 .lgt[data-travel] .lgt-li[data-active]:not([data-lit]) .lgt-lbl { opacity: 0; }
 .lgt-badge { position: absolute; top: -6px; inset-inline-end: -9px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
-  background: var(--accent); color: #1b1206; font-size: 0.6rem; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px var(--brand); }
+  background: var(--accent); color: #1b1206; font-size: 0.6rem; font-weight: 600; line-height: 1; box-shadow: 0 0 0 2px var(--brand); }
 
 /* the glass lens */
 .lgt-lens { position: absolute; z-index: 1; top: -7px; bottom: -7px; left: 0; width: 0; border-radius: 999px; pointer-events: none; opacity: 0; will-change: transform, width;
