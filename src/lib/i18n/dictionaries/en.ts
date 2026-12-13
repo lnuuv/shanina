@@ -9,9 +9,10 @@ export const en = {
   nav: {
     home: 'Home', shop: 'Shop', categories: 'Categories', about: 'Our story', contact: 'Contact', cart: 'Cart',
     track: 'Track order', more: 'More', account: 'Account', signIn: 'Sign in', menu: 'Menu', close: 'Close',
-    primary: 'Main navigation', mobile: 'Quick navigation', search: 'Search products',
+    primary: 'Main navigation', utilities: 'Site tools', mobile: 'Quick navigation', search: 'Search products',
   },
   theme: { label: 'Theme', light: 'Light', dark: 'Dark', toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
+  splash: { loading: 'Loading Marj Alhamam Dairy' },
   announcement: { dismiss: 'Dismiss announcement', label: 'Announcement' },
   actions: {
     addToCart: 'Add to cart', added: 'Added', viewCart: 'View cart', checkout: 'Checkout', continueShopping: 'Continue shopping',
@@ -117,6 +118,7 @@ export const en = {
   about: {
     eyebrow: 'Our story', since: 'Since', factsTitle: 'At a glance', name: 'Name', founded: 'Since', ordering: 'Ordering',
     orderingValue: 'Online, cash on delivery',
+    findUs: 'Find us', mapBadge: 'Location', mapHint: 'Click to expand', openInMaps: 'Open in Google Maps',
   },
   contact: {
     title: 'Contact', lede: 'Questions about an order or our products? Reach us through the channels below.',

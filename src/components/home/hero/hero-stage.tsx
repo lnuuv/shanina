@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic'
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useMediaQuery } from '@/lib/client-hooks'
 import { useTheme } from '@/components/providers/theme'
+import { markSceneReady } from '@/lib/boot'
 
 const loadScene = () => import('./scene')
 const HeroScene = dynamic(loadScene, { ssr: false })
@@ -72,6 +73,8 @@ export function HeroStage({ label, sectionId }: { label: string; sectionId: stri
   const capable = useSyncExternalStore(subscribeNoop, canRenderScene, () => true)
   const showScene = pageSettled && capable && !failed
   const loading = capable && !failed && !ready
+  // the opening splash waits for this: the scene is drawn (or can never be) before the site is shown
+  useEffect(() => { if (!loading) markSceneReady() }, [loading])
 
   useEffect(() => {
     const section = document.getElementById(sectionId)

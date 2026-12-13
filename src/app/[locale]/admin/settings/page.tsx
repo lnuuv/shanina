@@ -48,6 +48,8 @@ export default async function SettingsPage({ params }: PageProps<'/[locale]/admi
               { name: 'phone', label: t.phone, type: 'tel', dir: 'ltr' }, { name: 'whatsapp', label: t.whatsapp, type: 'tel', dir: 'ltr' },
               { name: 'email', label: t.email, type: 'email', dir: 'ltr' }, { name: 'map_url', label: t.mapUrl, type: 'url', dir: 'ltr' },
               { name: 'address_en', label: t.addressEn, dir: 'ltr' }, { name: 'address_ar', label: t.addressAr, dir: 'rtl' },
+              { name: 'map_name', label: t.mapName, dir: 'ltr', wide: true },
+              { name: 'map_lat', label: t.mapLat, type: 'number', step: 'any', min: -90, max: 90 }, { name: 'map_lng', label: t.mapLng, type: 'number', step: 'any', min: -180, max: 180 },
             ]} />
             <div className="mt-6 border-t border-line pt-5">
               <p className="mb-3 text-sm font-medium">{t.social}</p>

@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Search, ShoppingBag, User } from 'lucide-react'
+import { Home, Info, LayoutGrid, MessageCircle, PackageSearch, Search, ShoppingBag, Store, User } from 'lucide-react'
+import { LiquidGlassActions, LiquidGlassTabBar, type GlassAction, type GlassTabItem } from '@/components/ui/liquid-glass-tab-bar'
 import { useCart } from '@/components/cart/cart-context'
 import { useLocale } from '@/components/providers/locale'
 import { BrandMark } from '@/components/brand/logo'
@@ -25,11 +26,33 @@ export function SiteHeader({ brandName }: { brandName: string }) {
   }, [])
 
   const links = [
-    { href: '/shop', label: dict.nav.shop },
-    { href: '/categories', label: dict.nav.categories },
-    { href: '/track', label: dict.nav.track },
-    { href: '/about', label: dict.nav.about },
-    { href: '/contact', label: dict.nav.contact },
+    { href: '/', label: dict.nav.home, icon: Home, exact: true },
+    { href: '/shop', label: dict.nav.shop, icon: Store },
+    { href: '/categories', label: dict.nav.categories, icon: LayoutGrid },
+    { href: '/track', label: dict.nav.track, icon: PackageSearch },
+    { href: '/about', label: dict.nav.about, icon: Info },
+    { href: '/contact', label: dict.nav.contact, icon: MessageCircle },
+  ]
+  const items: GlassTabItem[] = links.map((l) => {
+    const target = href(locale, l.href)
+    return { key: l.href, href: target, label: l.label, icon: l.icon, active: l.exact ? pathname === target : pathname.startsWith(target) }
+  })
+  const actions: GlassAction[] = [
+    { key: 'search', node: <Link href={href(locale, '/shop?focus=search')} className="icon-btn" aria-label={dict.nav.search} title={dict.nav.search}><Search size={20} aria-hidden /></Link> },
+    { key: 'locale', node: <LocaleSwitch /> },
+    { key: 'theme', node: <ThemeToggle /> },
+    { key: 'account', active: pathname.startsWith(href(locale, '/account')),
+      node: <Link href={href(locale, '/account')} className="icon-btn" aria-label={dict.nav.account} title={dict.nav.account}><User size={20} aria-hidden /></Link> },
+    { key: 'cart', node: (
+      <button type="button" onClick={() => setOpen(true)} className="icon-btn relative hidden md:inline-grid" title={dict.nav.cart}>
+        <ShoppingBag size={20} aria-hidden />
+        <span className="sr-only">{dict.nav.cart}{ready && count > 0 ? ` (${count})` : ''}</span>
+        {ready && count > 0 && (
+          <span key={count} aria-hidden className="num absolute -top-0.5 -end-0.5 grid h-5 min-w-5 animate-[rise_0.5s_var(--ease-milk)] place-items-center rounded-full bg-brand px-1 text-[0.68rem] font-bold text-on-brand">
+            {count > 99 ? '99+' : count}
+          </span>
+        )}
+      </button>) },
   ]
   const solid = scrolled || !isHome
 
@@ -40,38 +63,11 @@ export function SiteHeader({ brandName }: { brandName: string }) {
       <div className="container-x flex h-[var(--header-h)] items-center gap-4">
         <BrandMark locale={locale} name={brandName} size={44} className="me-auto lg:me-0" />
 
-        <nav aria-label={dict.nav.primary} className="mx-auto hidden lg:block">
-          <ul className="flex items-center gap-1">
-            {links.map((l) => {
-              const active = pathname.startsWith(href(locale, l.href))
-              return (
-                <li key={l.href}>
-                  <Link href={href(locale, l.href)} aria-current={active ? 'page' : undefined}
-                    className={`relative rounded-full px-4 py-2 text-[0.95rem] transition-colors hover:text-ink ${active ? 'text-ink' : 'text-ink-soft'}`}>
-                    {l.label}
-                    <span aria-hidden className={`absolute inset-x-4 -bottom-0.5 h-px origin-center bg-accent transition-transform duration-500 ease-[var(--ease-out-soft)] ${active ? 'scale-x-100' : 'scale-x-0'}`} />
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-
-        <div className="flex items-center gap-0.5">
-          <Link href={href(locale, '/shop?focus=search')} className="icon-btn" aria-label={dict.nav.search} title={dict.nav.search}><Search size={20} aria-hidden /></Link>
-          <LocaleSwitch />
-          <ThemeToggle />
-          <Link href={href(locale, '/account')} className="icon-btn" aria-label={dict.nav.account} title={dict.nav.account}><User size={20} aria-hidden /></Link>
-          <button type="button" onClick={() => setOpen(true)} className="icon-btn relative hidden md:inline-grid" title={dict.nav.cart}>
-            <ShoppingBag size={20} aria-hidden />
-            <span className="sr-only">{dict.nav.cart}{ready && count > 0 ? ` (${count})` : ''}</span>
-            {ready && count > 0 && (
-              <span key={count} aria-hidden className="num absolute -top-0.5 -end-0.5 grid h-5 min-w-5 animate-[rise_0.5s_var(--ease-milk)] place-items-center rounded-full bg-brand px-1 text-[0.68rem] font-bold text-on-brand">
-                {count > 99 ? '99+' : count}
-              </span>
-            )}
-          </button>
+        <div className="mx-auto hidden lg:block">
+          <LiquidGlassTabBar items={items} ariaLabel={dict.nav.primary} variant="header" />
         </div>
+
+        <LiquidGlassActions ariaLabel={dict.nav.utilities} actions={actions} />
       </div>
     </header>
   )

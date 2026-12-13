@@ -1,16 +1,19 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { MapPin } from 'lucide-react'
 import type { Dictionary } from '@/lib/i18n'
 import { href, pick, type Locale } from '@/lib/i18n/config'
 import type { Category, StoreSettings } from '@/lib/types'
 import { displayPhone, telHref, whatsappHref } from '@/lib/format'
 import { brandName } from '@/lib/seo'
+import { mapLocation } from '@/lib/maps'
 import { NewsletterForm } from './newsletter-form'
 
 const SOCIAL_LABELS: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', x: 'X' }
 
 export function SiteFooter({ locale, dict, settings, categories }: { locale: Locale; dict: Dictionary; settings: StoreSettings; categories: Category[] }) {
   const c = settings.contact
+  const place = mapLocation(c, locale)
   const social = Object.entries(settings.social ?? {}).filter(([, v]) => typeof v === 'string' && v.startsWith('http')) as [string, string][]
   const year = new Date().getFullYear()
   const name = brandName(settings, locale)
@@ -60,7 +63,8 @@ export function SiteFooter({ locale, dict, settings, categories }: { locale: Loc
               {c?.phone && <li><a className="link-underline ltr inline-block" href={telHref(c.phone)}>{displayPhone(c.phone)}</a></li>}
               {c?.whatsapp && <li><a className="link-underline" href={whatsappHref(c.whatsapp)} target="_blank" rel="noopener noreferrer">{dict.contact.whatsapp}</a></li>}
               {c?.email && <li><a className="link-underline" href={`mailto:${c.email}`}>{c.email}</a></li>}
-              {(locale === 'ar' ? c?.address_ar : c?.address_en) && <li className="text-cream-100/70">{locale === 'ar' ? c?.address_ar : c?.address_en}</li>}
+              <li className="text-cream-100/70">{place.address}</li>
+              <li><a className="link-underline inline-flex items-center gap-1.5" href={place.url} target="_blank" rel="noopener noreferrer"><MapPin size={14} aria-hidden />{dict.about.openInMaps}</a></li>
             </ul>
             {social.length > 0 && (
               <div className="mt-6">

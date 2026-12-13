@@ -48,7 +48,8 @@ export type Announcement = { id: string; active: boolean; text_en: string; text_
 
 export type StoreSettings = {
   brand?: { name_en: string; name_ar: string; since?: number; tagline_en?: string; tagline_ar?: string; schema_type?: string; logo_path?: string }
-  contact?: { phone: string | null; whatsapp: string | null; email: string | null; address_en: string | null; address_ar: string | null; map_url: string | null }
+  contact?: { phone: string | null; whatsapp: string | null; email: string | null; address_en: string | null; address_ar: string | null; map_url: string | null
+    map_name?: string | null; map_lat?: number | null; map_lng?: number | null }
   social?: Record<string, string | null>
   hours?: { timezone?: string; days?: Record<string, { open?: string; close?: string; closed?: boolean }> }
   currency?: { code: string; decimals: number; symbol_en: string; symbol_ar: string }

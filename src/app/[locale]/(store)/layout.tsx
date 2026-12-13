@@ -8,6 +8,7 @@ import { CartDrawer } from '@/components/cart/cart-drawer'
 import { AnnouncementBar } from '@/components/layout/announcement-bar'
 import { SiteHeader } from '@/components/layout/site-header'
 import { BottomNav } from '@/components/layout/bottom-nav'
+import { Splash, splashInitScript } from '@/components/brand/splash'
 import { SiteFooter } from '@/components/layout/site-footer'
 import type { StoreConfig } from '@/lib/types'
 
@@ -28,6 +29,9 @@ export default async function StoreLayout({ children, params }: LayoutProps<'/[l
   const settings = config?.settings ?? {}
   return (
     <CartProvider minOrder={lowestMinOrder(config)}>
+      <script id="splash-init" dangerouslySetInnerHTML={{ __html: splashInitScript }} />
+      <noscript><style>{'.splash{display:none!important}'}</style></noscript>
+      <Splash />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[var(--z-toast)] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">{dict.meta.skip}</a>
       <AnnouncementBar items={settings.announcements ?? []} />
       <SiteHeader brandName={brandName(settings, locale)} />
