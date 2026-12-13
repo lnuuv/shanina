@@ -13,6 +13,10 @@ import { SiteFooter } from '@/components/layout/site-footer'
 import { WhatsAppButton } from '@/components/layout/whatsapp-button'
 import type { StoreConfig } from '@/lib/types'
 
+// Store pages are served from cache and rebuilt at most once a minute (the dashboard refreshes them at once
+// on every save). Pages that read the visitor's session (account, checkout, track) stay per-request.
+export const revalidate = 60
+
 /** The smallest order any enabled way of ordering accepts, so the cart can say how far away it is. */
 function lowestMinOrder(config: StoreConfig | null) {
   const zones = config?.zones ?? []

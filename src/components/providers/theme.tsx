@@ -6,9 +6,9 @@ export { DEFAULT_THEME, THEME_COOKIE, themeInitScript, type Theme } from '@/lib/
 type Ctx = { theme: Theme; setTheme: (t: Theme) => void; toggle: () => void }
 const ThemeContext = createContext<Ctx | null>(null)
 
-// The root layout renders <html data-theme> from the cookie, and the init script and setTheme keep it
-// current. When React rebuilds <html> (switching language remounts the root layout, error pages
-// replace the shell), it drops attributes it did not render, so the provider puts the theme back.
+// The server never renders the theme (pages stay cacheable): the init script sets <html data-theme> from the
+// cookie before first paint, and setTheme keeps it current. When React rebuilds <html> (switching language
+// remounts the root layout, error pages replace the shell), the attribute is gone, so the provider puts it back.
 function readTheme(): Theme | null {
   const t = document.documentElement.dataset.theme
   return t === 'light' || t === 'dark' ? t : null

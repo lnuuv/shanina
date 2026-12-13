@@ -1,5 +1,6 @@
 'use server'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
+import { CATALOG_TAG } from '@/lib/data/catalog'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient, isServiceConfigured } from '@/lib/supabase/service'
@@ -44,10 +45,11 @@ const OPS = {
 export type Op = keyof typeof OPS
 
 function revalidate(paths: readonly string[]) {
-  for (const p of paths) {
-    if (p === '/') revalidatePath('/[locale]', 'layout')
-    else revalidatePath(`/[locale]${p}`, 'layout')
-  }
+  // Store pages are cached and read the catalog from the data cache. Every dashboard write can change what
+  // customers see (products, prices, stock, settings, the story), so it refreshes the data and all pages at once.
+  updateTag(CATALOG_TAG)
+  revalidatePath('/[locale]', 'layout')
+  for (const p of paths) if (p !== '/') revalidatePath(`/[locale]${p}`, 'layout')
 }
 
 export async function mutate(op: Op, args: Record<string, unknown> = {}): Promise<MutationResult> {

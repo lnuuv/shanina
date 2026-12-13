@@ -12,6 +12,11 @@ import { ProductGallery } from '@/components/product/product-gallery'
 import { ProductBuy } from '@/components/product/product-buy'
 import { ProductRail, SectionHeading } from '@/components/home/sections'
 
+// Product pages are built the first time someone opens them, then served from cache (refreshed like the catalog).
+export function generateStaticParams() {
+  return []
+}
+
 export async function generateMetadata({ params }: PageProps<'/[locale]/product/[slug]'>): Promise<Metadata> {
   const { locale, slug } = await params
   if (!isLocale(locale)) return {}

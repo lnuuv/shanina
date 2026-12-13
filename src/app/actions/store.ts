@@ -1,5 +1,7 @@
 'use server'
 import { redirect } from 'next/navigation'
+import { revalidateTag } from 'next/cache'
+import { CATALOG_TAG } from '@/lib/data/catalog'
 import { z } from 'zod'
 import { createServiceClient, isServiceConfigured } from '@/lib/supabase/service'
 import { createClient, getUser } from '@/lib/supabase/server'
@@ -98,6 +100,8 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   await sb.from('profiles').update({ full_name: f.name }).eq('id', user.id).is('full_name', null).then(() => null, () => null)
   const ref = (data as { reference: string }).reference
   await rememberOrder(ref, f.phone)
+  // Stock went down: refresh the cached catalog in the background (visitors keep seeing pages meanwhile).
+  revalidateTag(CATALOG_TAG, 'max')
   redirect(`/${locale}/order/${encodeURIComponent(ref)}?placed=1`)
 }
 
