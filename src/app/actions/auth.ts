@@ -30,7 +30,11 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
   if (!isSupabaseConfigured()) return { error: 'service_unavailable', email }
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword(parsed.data)
-  if (error) return { error: error.status === 429 ? 'rate_limited' : 'invalid', email }
+  if (error) {
+    // The visitor sees one message; the log keeps the reason (no email or password) for support.
+    console.warn('sign-in failed:', error.status, error.code)
+    return { error: error.status === 429 ? 'rate_limited' : error.code === 'email_not_confirmed' ? 'not_confirmed' : 'invalid', email }
+  }
   redirect(safeNext(form.get('next'), `/${locale}/account`))
 }
 
