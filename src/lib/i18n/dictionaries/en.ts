@@ -116,7 +116,7 @@ export const en = {
     signupFailed: 'We could not create the account. The email may already be registered.', orderDetails: 'Order details', orderNotFound: 'This order is not linked to your account.',
     title: 'My account', orders: 'My orders', noOrders: 'You have not placed an order with this account yet.', signOut: 'Sign out',
     signIn: 'Sign in', signUp: 'Create account', email: 'Email', password: 'Password', fullName: 'Full name', phone: 'Mobile number',
-    notConfirmed: 'This email is not confirmed yet. Open the confirmation message we sent you, then sign in.', haveAccount: 'Already have an account?', noAccount: 'New here?', invalid: 'Email or password is incorrect.',
+    emailInvalid: 'This email address is not valid or was rejected. Check it or use another one.', notConfirmed: 'This email is not confirmed yet. Open the confirmation message we sent you, then sign in.', haveAccount: 'Already have an account?', noAccount: 'New here?', invalid: 'Email or password is incorrect.',
     checkEmail: 'Account created. Check your email if confirmation is required, then sign in.', guestNote: 'Sign in to place orders and follow them all in one place.', checkoutNote: 'To place an order, sign in or create an account (name, email, mobile number).',
     profile: 'My details', profileLede: 'Used automatically when you order.', save: 'Save changes', saved: 'Your details were saved.',
     passwordHint: 'At least 8 characters.', order: 'Order', date: 'Date', status: 'Status', total: 'Total', view: 'View',
