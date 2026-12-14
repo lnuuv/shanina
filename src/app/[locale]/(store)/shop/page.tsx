@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { PackageOpen } from 'lucide-react'
+import { ChevronRight, PackageOpen } from 'lucide-react'
 import { href, isLocale, pick } from '@/lib/i18n/config'
 import { fmt, getDictionary, plural } from '@/lib/i18n'
 import { getCategories, getProducts, getStoreConfig } from '@/lib/data/catalog'
-import { pageMetadata } from '@/lib/seo'
+import { brandName, breadcrumbJsonLd, JsonLd, pageMetadata, withSuffix } from '@/lib/seo'
+import { SITE_URL } from '@/lib/env'
 import { ProductCard } from '@/components/product/product-card'
 import { ShopFilters } from '@/components/shop/shop-filters'
 import { EmptyState, OfflineNotice } from '@/components/ui/states'
@@ -20,12 +21,18 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/[lo
   const dict = getDictionary(locale)
   const categories = await getCategories().catch(() => [])
   const cat = categories.find((c) => c.slug === one(sp.category))
-  const filtered = Object.keys(sp).some((k) => k !== 'category')
+  const settings = (await getStoreConfig())?.settings
+  // Search, sorting, paging and price filters (and unknown categories) are variations of an indexed list.
+  const filtered = Object.keys(sp).some((k) => k !== 'category') || (sp.category !== undefined && !cat)
+  const catName = cat ? pick(cat, 'name', locale) : ''
+  const brand = brandName(settings, locale)
   return pageMetadata({
-    locale, settings: (await getStoreConfig())?.settings,
-    title: cat ? pick(cat, 'name', locale) : dict.shop.title,
-    description: cat ? pick(cat, 'description', locale) || dict.shop.lede : dict.shop.lede,
-    path: cat ? `/shop?category=${cat.slug}` : '/shop',
+    locale, settings,
+    title: cat ? catName : dict.shop.title,
+    description: cat
+      ? withSuffix(pick(cat, 'description', locale) || fmt(dict.seo.categoryDesc, { category: catName, brand }), fmt(dict.seo.orderSuffix, { brand }))
+      : fmt(dict.seo.shopDesc, { brand }),
+    path: cat ? `/shop?category=${encodeURIComponent(cat.slug)}` : '/shop',
     noindex: filtered,
   })
 }
@@ -51,10 +58,27 @@ export default async function ShopPage({ params, searchParams }: PageProps<'/[lo
     return href(locale, `/shop${next.toString() ? `?${next}` : ''}`)
   }
 
+  const crumbs = active && breadcrumbJsonLd([
+    { name: dict.nav.home, url: `${SITE_URL}/${locale}` },
+    { name: dict.nav.shop, url: `${SITE_URL}/${locale}/shop` },
+    { name: pick(active, 'name', locale), url: `${SITE_URL}/${locale}/shop?category=${encodeURIComponent(active.slug)}` },
+  ])
+
   return (
     <div className="container-x pb-12 pt-10 md:pt-16">
+      {crumbs && <JsonLd data={crumbs} />}
       <header className="mb-10 max-w-3xl">
-        <p className="eyebrow mb-3">{dict.nav.shop}</p>
+        {active ? (
+          <nav aria-label={dict.nav.breadcrumb} className="mb-3 text-sm text-muted">
+            <ol className="flex flex-wrap items-center gap-1.5">
+              <li><Link className="hover:text-ink" href={href(locale, '/')}>{dict.nav.home}</Link></li>
+              <li aria-hidden><ChevronRight size={14} className="rtl:rotate-180" /></li>
+              <li><Link className="hover:text-ink" href={href(locale, '/shop')}>{dict.nav.shop}</Link></li>
+              <li aria-hidden><ChevronRight size={14} className="rtl:rotate-180" /></li>
+              <li aria-current="page" className="text-ink">{pick(active, 'name', locale)}</li>
+            </ol>
+          </nav>
+        ) : <p className="eyebrow mb-3">{dict.nav.shop}</p>}
         <h1 className="font-display text-[length:var(--text-display-lg)] leading-[1.02]">{active ? pick(active, 'name', locale) : dict.shop.title}</h1>
         <p className="mt-4 text-lg text-ink-soft">{active ? pick(active, 'description', locale) || dict.shop.lede : dict.shop.lede}</p>
       </header>

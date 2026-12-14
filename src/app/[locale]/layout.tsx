@@ -20,12 +20,17 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
   const { locale } = await params
   if (!isLocale(locale)) return {}
   const config = await getStoreConfig()
+  // Shared defaults only: canonical / hreflang / og:url are set by each page, so a page that sets none (a 404)
+  // never claims to be the home page.
+  const { alternates: _alternates, openGraph, ...defaults } = pageMetadata({ locale, settings: config?.settings })
+  void _alternates
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: locale === 'ar' ? 'ألبان مرج الحمام' : 'Marj Alhamam Dairy',
     manifest: '/manifest.webmanifest',
     formatDetection: { telephone: false },
-    ...pageMetadata({ locale, settings: config?.settings }),
+    ...defaults,
+    openGraph: { ...openGraph, url: undefined },
   }
 }
 
