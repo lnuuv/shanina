@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ChevronRight, Info, LayoutGrid, MessageCircle, PackageSearch, User } from 'lucide-react'
+import { ChevronRight, Info, LayoutGrid, MessageCircle, PackageSearch, ShieldCheck, User } from 'lucide-react'
 import { href, isLocale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/seo'
@@ -25,6 +25,7 @@ export default async function MorePage({ params }: PageProps<'/[locale]/more'>) 
     { href: '/account', label: dict.nav.account, icon: User },
     { href: '/about', label: dict.nav.about, icon: Info },
     { href: '/contact', label: dict.nav.contact, icon: MessageCircle },
+    { href: '/privacy', label: dict.nav.privacy, icon: ShieldCheck },
   ]
   return (
     <div className="container-x space-y-10 pb-16 pt-10">

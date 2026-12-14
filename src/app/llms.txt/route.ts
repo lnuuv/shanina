@@ -29,6 +29,7 @@ export async function GET() {
     `- [Categories](${SITE_URL}/en/categories) · [Arabic](${SITE_URL}/ar/categories)`,
     `- [About us](${SITE_URL}/en/about) · [Arabic](${SITE_URL}/ar/about)`,
     `- [Contact and common questions](${SITE_URL}/en/contact) · [Arabic](${SITE_URL}/ar/contact)`,
+    `- [Privacy policy](${SITE_URL}/en/privacy) · [Arabic](${SITE_URL}/ar/privacy)`,
     '',
     ...(categories.length ? ['## Product categories', ...categories.map((cat) =>
       `- [${cat.name_en || cat.name_ar}${cat.name_ar && cat.name_en ? ` (${cat.name_ar})` : ''}](${SITE_URL}/en/shop?category=${encodeURIComponent(cat.slug)})`), ''] : []),
