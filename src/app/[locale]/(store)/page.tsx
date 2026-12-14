@@ -4,7 +4,7 @@ import { isLocale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n'
 import { getHome, getStoreConfig } from '@/lib/data/catalog'
 import { DEFAULT_CURRENCY } from '@/lib/format'
-import { businessJsonLd, JsonLd, pageMetadata } from '@/lib/seo'
+import { businessJsonLd, JsonLd, pageMetadata, websiteJsonLd } from '@/lib/seo'
 import { Hero } from '@/components/home/hero/hero'
 import { CategoryShowcase, HowItWorks, ProductRail, PromotionStrip, SectionHeading, StoryBlock, Values } from '@/components/home/sections'
 import { OfflineNotice } from '@/components/ui/states'
@@ -12,7 +12,7 @@ import { OfflineNotice } from '@/components/ui/states'
 export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
-  return pageMetadata({ locale, settings: (await getStoreConfig())?.settings })
+  return pageMetadata({ locale, settings: (await getStoreConfig())?.settings, path: '/' })
 }
 
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
@@ -28,6 +28,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   return (
     <>
       <JsonLd data={businessJsonLd(settings, locale)} />
+      <JsonLd data={websiteJsonLd(settings, locale)} />
       <Hero since={settings.brand?.since} cashOnDelivery={cash} />
       <div id="after-hero" />
       {!home ? (

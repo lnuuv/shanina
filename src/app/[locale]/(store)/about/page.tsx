@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { href, isLocale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n'
 import { getStoreConfig } from '@/lib/data/catalog'
-import { brandName, pageMetadata } from '@/lib/seo'
+import { brandName, excerpt, pageMetadata } from '@/lib/seo'
 import { Reveal } from '@/components/ui/reveal'
 import { LocationMap } from '@/components/ui/location-map-lazy'
 import { mapLocation } from '@/lib/maps'
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/about'>)
   if (!isLocale(locale)) return {}
   const s = (await getStoreConfig())?.settings
   const story = s?.story
-  return pageMetadata({ locale, settings: s, title: getDictionary(locale).about.eyebrow, description: (locale === 'ar' ? story?.body_ar : story?.body_en)?.slice(0, 160), path: '/about' })
+  return pageMetadata({ locale, settings: s, title: getDictionary(locale).about.eyebrow, description: excerpt(locale === 'ar' ? story?.body_ar : story?.body_en), path: '/about' })
 }
 
 /** Our story: only text the business has entered in Settings → Story, plus verifiable facts. */

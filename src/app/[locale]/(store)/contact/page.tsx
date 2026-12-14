@@ -3,10 +3,10 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AtSign, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { href, isLocale } from '@/lib/i18n/config'
-import { getDictionary } from '@/lib/i18n'
+import { fmt, getDictionary } from '@/lib/i18n'
 import { getStoreConfig } from '@/lib/data/catalog'
 import { cleanLink, displayPhone, telHref, whatsappHref } from '@/lib/format'
-import { businessJsonLd, JsonLd, pageMetadata } from '@/lib/seo'
+import { businessJsonLd, faqJsonLd, JsonLd, pageMetadata } from '@/lib/seo'
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/contact'>): Promise<Metadata> {
   const { locale } = await params
@@ -27,7 +27,8 @@ export default async function ContactPage({ params }: PageProps<'/[locale]/conta
   const { locale } = await params
   if (!isLocale(locale)) notFound()
   const dict = getDictionary(locale)
-  const s = (await getStoreConfig())?.settings ?? {}
+  const config = await getStoreConfig()
+  const s = config?.settings ?? {}
   const c = s.contact
   const address = locale === 'ar' ? c?.address_ar : c?.address_en
   const days = s.hours?.days
@@ -40,9 +41,23 @@ export default async function ContactPage({ params }: PageProps<'/[locale]/conta
     address && { icon: MapPin, label: dict.contact.address, value: address, href: c?.map_url || undefined, ltr: false },
   ].filter(Boolean) as { icon: typeof Phone; label: string; value: string; href?: string; ltr: boolean }[]
 
+  // Every answer is derived from the store's live settings, so it cannot drift from how ordering really works.
+  const types = config?.order_types ?? [] // the public config lists enabled ways of ordering only
+  const pickupOnly = types.length > 0 && types.every((t) => !t.needs_address)
+  const cashOnly = !!s.payment?.cash_enabled && !s.payment?.online_enabled
+  const f = dict.faq
+  const faq = [
+    { q: f.howQ, a: f.howA },
+    pickupOnly && address && { q: f.deliveryQ, a: fmt(f.deliveryA, { address }) },
+    cashOnly && { q: f.payQ, a: f.payA },
+    address && { q: f.whereQ, a: fmt(f.whereA, { address }) },
+    { q: f.trackQ, a: f.trackA },
+  ].filter(Boolean) as { q: string; a: string }[]
+
   return (
     <div className="container-x pb-20 pt-10 md:pt-16">
       <JsonLd data={businessJsonLd(s, locale)} />
+      <JsonLd data={faqJsonLd(faq, locale)} />
       <header className="mb-14 max-w-2xl">
         <p className="eyebrow mb-3">{dict.nav.contact}</p>
         <h1 className="font-display text-[length:var(--text-display-lg)] leading-[1.02]">{dict.contact.title}</h1>
@@ -87,6 +102,17 @@ export default async function ContactPage({ params }: PageProps<'/[locale]/conta
           </div>
         </aside>
       </div>
+      <section aria-labelledby="faq-title" className="mt-20 max-w-3xl">
+        <h2 id="faq-title" className="mb-8 font-display text-3xl">{f.title}</h2>
+        <div className="divide-y divide-line border-y border-line">
+          {faq.map(({ q, a }) => (
+            <div key={q} className="py-6">
+              <h3 className="text-lg font-semibold">{q}</h3>
+              <p className="mt-2 leading-relaxed text-ink-soft">{a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

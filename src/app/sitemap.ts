@@ -7,7 +7,7 @@ export const revalidate = 3600
 
 const lang = (l: string) => (l === 'ar' ? 'ar-JO' : 'en')
 
-/** Every public page in both languages, with hreflang alternates. */
+/** Every indexable public page in both languages, with hreflang alternates (x-default = Arabic, the default language). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { products, categories } = await getSitemapData()
   const entry = (path: string, opts: { lastModified?: string; priority?: number } = {}) =>
@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE_URL}/${l}${path}`,
       lastModified: opts.lastModified,
       priority: opts.priority,
-      alternates: { languages: Object.fromEntries(locales.map((x) => [lang(x), `${SITE_URL}/${x}${path}`])) },
+      alternates: { languages: { ...Object.fromEntries(locales.map((x) => [lang(x), `${SITE_URL}/${x}${path}`])), 'x-default': `${SITE_URL}/ar${path}` } },
     }))
   return [
     ...entry('', { priority: 1 }),

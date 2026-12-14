@@ -3,10 +3,10 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { href, isLocale, pick } from '@/lib/i18n/config'
-import { getDictionary } from '@/lib/i18n'
+import { fmt, getDictionary } from '@/lib/i18n'
 import { getProduct, getStoreConfig } from '@/lib/data/catalog'
 import { mediaUrl, SITE_URL } from '@/lib/env'
-import { brandName, JsonLd, pageMetadata } from '@/lib/seo'
+import { brandName, breadcrumbJsonLd, BUSINESS_ID, JsonLd, pageMetadata, withSuffix } from '@/lib/seo'
 import { VariantImageProvider } from '@/components/product/variant-image'
 import { ProductGallery } from '@/components/product/product-gallery'
 import { ProductBuy } from '@/components/product/product-buy'
@@ -21,10 +21,23 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/product/
   const { locale, slug } = await params
   if (!isLocale(locale)) return {}
   const product = await getProduct(decodeURIComponent(slug)).catch(() => null)
-  if (!product) return { title: getDictionary(locale).states.notFound, robots: { index: false } }
+  if (!product) return { title: getDictionary(locale).states.notFound, robots: { index: false, follow: true } }
+  const settings = (await getStoreConfig())?.settings
+  const name = pick(product, 'name', locale)
+  const rawSize = pick(product, 'size', locale)
+  // The size is added only when the name does not already say it ("Laban cup" + "Cup").
+  const size = rawSize && !name.toLowerCase().includes(rawSize.toLowerCase()) ? rawSize : ''
+  // Most products have no written description yet: describe the page from its real data instead of
+  // repeating the site-wide description on every product.
+  const seo = getDictionary(locale).seo
+  const brand = brandName(settings, locale)
+  const written = pick(product, 'description', locale)
+  const description = written
+    ? withSuffix(written, fmt(seo.orderSuffix, { brand }))
+    : fmt(seo.productDesc, { name, size: size ? ` ${size}` : '', category: pick(product.category, 'name', locale), brand })
   return pageMetadata({
-    locale, settings: (await getStoreConfig())?.settings, title: pick(product, 'name', locale),
-    description: pick(product, 'description', locale) ?? undefined, path: `/product/${product.slug}`, image: mediaUrl(product.image_path),
+    locale, settings, title: size ? `${name} ${size}` : name,
+    description, path: `/product/${product.slug}`, image: mediaUrl(product.image_path),
   })
 }
 
@@ -47,30 +60,34 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/produ
   const availability = (inStock: boolean) => `https://schema.org/${product.is_available && inStock ? 'InStock' : 'OutOfStock'}`
 
   const jsonLd = {
-    '@context': 'https://schema.org', '@type': 'Product', name, description: description || undefined, sku: product.sku || undefined,
+    // No "brand": the store also sells other makers' products and the catalog does not record the maker.
+    // The store is the seller of every offer.
+    '@context': 'https://schema.org', '@type': 'Product', '@id': `${url}#product`, name, description: description || undefined, sku: product.sku || undefined,
     image: images.length ? images.map((i) => mediaUrl(i)) : [`${SITE_URL}/brand/og.png`], url,
-    category: pick(product.category, 'name', locale), brand: { '@type': 'Brand', name: brandName(settings, locale) },
+    category: pick(product.category, 'name', locale),
     offers: product.variants.length
       ? { '@type': 'AggregateOffer', priceCurrency: currency, lowPrice: Math.min(...product.variants.map((v) => v.price)).toFixed(3),
           highPrice: Math.max(...product.variants.map((v) => v.price)).toFixed(3), offerCount: product.variants.length,
-          availability: availability(product.variants.some((v) => v.in_stock)) }
-      : { '@type': 'Offer', priceCurrency: currency, price: product.price.toFixed(3), availability: availability(product.stock.in_stock), url },
+          availability: availability(product.variants.some((v) => v.in_stock)), url, seller: { '@id': BUSINESS_ID } }
+      : { '@type': 'Offer', priceCurrency: currency, price: product.price.toFixed(3), availability: availability(product.stock.in_stock), url,
+          seller: { '@id': BUSINESS_ID } },
   }
-  const crumbs = {
-    '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: dict.nav.shop, item: `${SITE_URL}/${locale}/shop` },
-      { '@type': 'ListItem', position: 2, name: pick(product.category, 'name', locale), item: `${SITE_URL}/${locale}/shop?category=${product.category.slug}` },
-      { '@type': 'ListItem', position: 3, name, item: url },
-    ],
-  }
+  const crumbs = breadcrumbJsonLd([
+    { name: dict.nav.home, url: `${SITE_URL}/${locale}` },
+    { name: dict.nav.shop, url: `${SITE_URL}/${locale}/shop` },
+    { name: pick(product.category, 'name', locale), url: `${SITE_URL}/${locale}/shop?category=${product.category.slug}` },
+    { name, url },
+  ])
 
   return (
     <>
       <JsonLd data={jsonLd} />
       <JsonLd data={crumbs} />
       <div className="container-x pb-10 pt-6 md:pt-10">
-        <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted">
+        <nav aria-label={dict.nav.breadcrumb} className="mb-6 text-sm text-muted">
           <ol className="flex flex-wrap items-center gap-1.5">
+            <li><Link className="hover:text-ink" href={href(locale, '/')}>{dict.nav.home}</Link></li>
+            <li aria-hidden><ChevronRight size={14} className="rtl:rotate-180" /></li>
             <li><Link className="hover:text-ink" href={href(locale, '/shop')}>{dict.nav.shop}</Link></li>
             <li aria-hidden><ChevronRight size={14} className="rtl:rotate-180" /></li>
             <li><Link className="hover:text-ink" href={href(locale, `/shop?category=${product.category.slug}`)}>{pick(product.category, 'name', locale)}</Link></li>
