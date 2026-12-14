@@ -44,6 +44,10 @@ export function AuthForm({ mode, next }: { mode: 'login' | 'register'; next?: st
         {mode === 'register' && <p id="a-pass-h" className="hint mt-1.5">{a.passwordHint}</p>}</div>
       {error && <p role="alert" className="rounded-[var(--radius-md)] bg-danger-soft p-3 text-sm text-danger">{error}</p>}
       {state?.info === 'check_email' && <p role="status" className="rounded-[var(--radius-md)] bg-success-soft p-3 text-sm text-success">{a.checkEmail}</p>}
+      {mode === 'register' && (
+        <p className="text-sm text-muted">{a.privacyNote}{' '}
+          <Link className="underline underline-offset-4 hover:text-ink" href={href(locale, '/privacy')}>{dict.nav.privacy}</Link>.</p>
+      )}
       <button className="btn btn-primary btn-lg w-full" disabled={pending}>
         {pending && <Loader2 size={18} className="animate-spin" aria-hidden />}
         {mode === 'login' ? a.signIn : a.signUp}

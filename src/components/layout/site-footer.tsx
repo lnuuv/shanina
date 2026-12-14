@@ -60,6 +60,7 @@ export function SiteFooter({ locale, dict, settings, categories }: { locale: Loc
             <h2 className="eyebrow !text-honey-500">{dict.footer.company}</h2>
             <ul className="mt-4 space-y-2.5 text-[0.95rem] text-cream-100/80">
               <li><Link className="link-underline" href={href(locale, '/about')}>{dict.nav.about}</Link></li>
+              <li><Link className="link-underline" href={href(locale, '/privacy')}>{dict.nav.privacy}</Link></li>
               {c?.phone && <li><a className="link-underline ltr inline-block" href={telHref(c.phone)}>{displayPhone(c.phone)}</a></li>}
               {c?.whatsapp && <li><a className="link-underline" href={whatsappHref(c.whatsapp)} target="_blank" rel="noopener noreferrer">{dict.contact.whatsapp}</a></li>}
               {c?.email && <li><a className="link-underline break-all" href={`mailto:${c.email}`}>{c.email}</a></li>}
