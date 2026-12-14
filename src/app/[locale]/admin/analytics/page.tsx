@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { isLocale, pick } from '@/lib/i18n/config'
+import { fmt } from '@/lib/i18n'
 import { getAdminDictionary } from '@/lib/i18n/admin'
 import { requireRole } from '@/lib/admin/session'
 import { rpc } from '@/lib/admin/rpc'
@@ -14,12 +15,12 @@ type Named = { name_en: string; name_ar: string }
 type A = {
   daily: { day: string; orders: number; revenue: number }[]
   by_hour: { hour: number; orders: number }[]
-  summary: { orders: number; revenue: number; gross: number; units: number; customers: number; discounts: number; fees: number; returns: number; cancelled: number; average_order_value: number }
+  summary: { orders: number; revenue: number; paid: number; unpaid: number; gross: number; units: number; customers: number; discounts: number; fees: number; returns: number; cancelled: number; average_order_value: number }
   inventory: { waste: (Named & { type: string; quantity: number; value: number })[]; valuation: number }
   by_payment: { key: string; orders: number; revenue: number }[]
-  by_category: (Named & { revenue: number })[]
-  top_products: (Named & { revenue: number; quantity: number; product_id: string })[]
-  by_order_type: { key: string; orders: number; revenue: number }[]
+  by_category: (Named & { revenue: number; is_other: boolean })[]
+  top_products: (Named & { revenue: number; quantity: number; product_id: string | null; is_deleted: boolean })[]
+  by_order_type: (Named & { key: string; orders: number; revenue: number })[]
 }
 const RANGES = ['7', '30', '90', '365'] as const
 
@@ -56,7 +57,7 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
     return { label: `${String(h).padStart(2, '0')}:00–${String(h).padStart(2, '0')}:59`, short: String(h), value: n, display: formatNumber(n, locale) }
   })
   const methodName = (k: string) => d.orders.method[k as 'cash'] ?? k
-  const typeName = (k: string) => { const t = config?.order_types.find((x) => x.key === k); return t ? pick(t, 'name', locale) : k }
+  const productName = (p: A['top_products'][number]) => (p.is_deleted ? fmt(d.analytics.deletedProduct, { name: pick(p, 'name', locale) }) : pick(p, 'name', locale))
   const wasteValue = a.inventory.waste.reduce((s, w) => s + Number(w.value), 0)
 
   return (
@@ -71,7 +72,9 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Kpi label={d.analytics.revenue} value={money(a.summary.revenue)} />
+        <Kpi label={d.analytics.revenue} value={money(a.summary.revenue)} hint={d.analytics.revenueNote} />
+        <Kpi label={d.analytics.paid} value={money(a.summary.paid)} hint={d.analytics.paidNote} />
+        <Kpi label={d.analytics.unpaid} value={money(a.summary.unpaid)} hint={d.analytics.unpaidNote} tone={a.summary.unpaid > 0 ? 'warn' : undefined} />
         <Kpi label={d.analytics.orders} value={formatNumber(a.summary.orders, locale)} hint={a.summary.cancelled ? `${d.analytics.cancelled}: ${formatNumber(a.summary.cancelled, locale)}` : undefined} />
         <Kpi label={d.analytics.aov} value={money(a.summary.average_order_value)} />
         <Kpi label={d.analytics.customers} value={formatNumber(a.summary.customers, locale)} />
@@ -90,7 +93,7 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
           <ColumnChart title={d.analytics.byHour} data={hours} height={200} tableLabel={d.common.tableView} emptyText={d.analytics.noData} />
         </Panel>
         <Panel title={d.analytics.topProducts}>
-          <BarList emptyText={d.analytics.noData} rows={[...a.top_products].sort((x, y) => Number(y.revenue) - Number(x.revenue)).map((p) => ({ label: pick(p, 'name', locale), value: Number(p.revenue), display: `${money(p.revenue)} · ${formatNumber(p.quantity, locale)}` }))} />
+          <BarList emptyText={d.analytics.noData} rows={[...a.top_products].sort((x, y) => Number(y.revenue) - Number(x.revenue)).map((p) => ({ label: productName(p), value: Number(p.revenue), display: `${money(p.revenue)} · ${formatNumber(p.quantity, locale)}` }))} />
         </Panel>
         <Panel title={d.analytics.byCategory}>
           <BarList emptyText={d.analytics.noData} rows={a.by_category.map((c) => ({ label: pick(c, 'name', locale), value: Number(c.revenue), display: money(c.revenue) }))} />
@@ -100,7 +103,7 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
             ...a.by_payment.map((p) => ({ label: methodName(p.key), value: Number(p.revenue), display: `${money(p.revenue)} · ${formatNumber(p.orders, locale)}` })),
           ]} />
           <div className="mt-5 border-t border-line pt-5">
-            <BarList emptyText={d.analytics.noData} rows={a.by_order_type.map((t) => ({ label: typeName(t.key), value: Number(t.revenue), display: `${money(t.revenue)} · ${formatNumber(t.orders, locale)}` }))} />
+            <BarList emptyText={d.analytics.noData} rows={a.by_order_type.map((t) => ({ label: pick(t, 'name', locale), value: Number(t.revenue), display: `${money(t.revenue)} · ${formatNumber(t.orders, locale)}` }))} />
           </div>
         </Panel>
       </div>

@@ -1,21 +1,43 @@
 # Testing
 
-Every number below comes from a run in this repository's development container on 2026-12-04, against the **production build** (`next build && next start`). The logs are written to `.local/` when you re-run.
+The first table is the latest run (2026-12-15). Its machine had no Docker and no PostgreSQL installation, so `db:test` ran on PostgreSQL 16 and pgTAP from npm packages, with small stand-ins for `psql`, `pg_prove` and `pg_cron` (the schedules were recorded, not executed).
 
 | Layer | Command | Result |
 |---|---|---|
 | Lint (ESLint 9 + Next + React Compiler rules) | `npm run lint` | 0 errors, 0 warnings |
 | Types (TypeScript 6, strict) | `npm run typecheck` | 0 errors |
-| Unit (Vitest) | `npm test` | 3 files, 33 tests passed |
-| Production build | `npm run build` | compiled; 64 routes generated; proxy registered |
-| Database (pgTAP) | `npm run db:test` | 5 files, 186 assertions, PASS |
+| Unit (Vitest) | `npm test` | 5 files, 60 tests passed |
+| Production build | `npm run build` | compiled; proxy registered |
+| Database (pgTAP) | `npm run db:test` | 7 files, 240 assertions, PASS |
 | Database concurrency (two or more real sessions) | part of `db:test` | 12 checks passed |
 | Demo seed through the real engine | part of `db:test` | 16 demo orders placed |
-| Live pg_cron | `bash scripts/db/cron-live.sh` | job ran from pg_cron with no user session and logged in `job_runs` |
-| End-to-end storefront (Playwright, EN + AR) | `npm run e2e` | 29/29 |
-| End-to-end dashboard | `npm run e2e` | 19/19 |
-| Client behaviour | `npm run e2e` | 28/28 |
-| Accessibility (axe-core, WCAG 2.1 A + AA) | `npm run e2e` | 110/110 pages with no violations |
+| End-to-end dashboard (Playwright, Microsoft Edge) | `scripts/e2e/admin.mjs` | 19/19 |
+
+`npm run typecheck` generates the route types (`PageProps`, `LayoutProps`) first, so it works on a fresh clone without a build.
+
+### End-to-end suites
+
+Playwright and axe-core are not project dependencies. Install them without saving, with a browser, before running `npm run e2e`:
+
+```bash
+npm install --no-save playwright axe-core
+```
+
+```bash
+npx playwright install chromium
+```
+
+**Three of the four suites are older than the current site and need updating.** They passed on 2026-12-04 (storefront 29/29, behaviour 28/28, accessibility 110/110), and the site has changed on purpose since:
+
+| Suite | What it still expects | What the site does now |
+|---|---|---|
+| `storefront.mjs` (fails) | `/` follows the browser language; checkout as a guest | Arabic unless the visitor chose English; checkout needs an account |
+| `ui.mjs` (fails) | The theme follows the system | Dark unless the visitor chose light |
+| `a11y.mjs` (runs, covers less) | The theme follows the system; the checkout form opens for a guest | It audits the dark theme twice and the sign-in page instead of checkout. It also reports one violation on `/en/about` (`label-content-name-mismatch`) |
+
+On 2026-12-15 a separate axe-core run (same WCAG rules) covered the pages changed that day, in both themes and languages: terms, privacy, shop at 375, 768, 1024 and 1280 px, home, more, Overview, Analytics and Customers. 48/48 had no violations.
+
+The live `pg_cron` check (`bash scripts/db/cron-live.sh`) last passed on 2026-12-04.
 
 ## The local stack
 
@@ -89,6 +111,10 @@ ADMIN_PASSWORD=local-admin-pass-1 node scripts/e2e/run.mjs http://localhost:3000
 - `03_lifecycle_returns`: the canonical transitions only, final orders locked, cancellation restock, returns (resellable vs damaged), refunds.
 - `04_discounts_tracking_jobs`: discount limits (global, per customer, expiry, release on cancel); tracking needs reference and phone, leaks no internal notes and locks after repeated wrong guesses; adjustments, counts and batch blocking need reasons; receiving with rejections; the job runner works without a user; pg_cron schedules.
 - `05_admin_api`: role boundaries per dashboard function (staff/warehouse/customer), online payment refused without a provider, inventory valuation and FEFO ranks.
+- `06_pickup_only`: the order types as the migrations leave them (pickup on, delivery off); delivery orders are refused; a pickup order needs no zone or address and has no fee; it goes through to "delivered".
+- `07_reports`: paid and pending amounts per customer, on the Overview and in Analytics, after cancellations, returns and refunds; deleted products kept under their own name and under "Other" by category; order types named in both languages; batch tracking reported only when it is in use.
+
+`00_setup.sql` switches delivery back on and pickup off for the fixtures, because files 02–04 test zones, fees and addresses. `06_pickup_only` restores the real setup inside its own transaction.
 
 **Concurrency (`scripts/db/concurrency.sh`)**: the last unit bought by two sessions at once, a single-use discount redeemed concurrently, 10 parallel buyers for 5 batch-tracked units, and opposite line orders (the deadlock pattern).
 
@@ -97,7 +123,7 @@ ADMIN_PASSWORD=local-admin-pass-1 node scripts/e2e/run.mjs http://localhost:3000
 - Locale routing; branded 404 with status 404.
 - Bilingual search; size selection.
 - A tampered client price is ignored, because totals come from the server.
-- The zone minimum blocks ordering.
+- Checkout shows no delivery zone or address fields.
 - Order placed, confirmation shown and cart cleared.
 - Tracking refuses a wrong phone and accepts any phone format.
 - No browser errors.

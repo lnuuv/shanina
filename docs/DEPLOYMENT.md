@@ -18,7 +18,9 @@ The app is a standard Next.js 16 server app (Node ≥ 20.9) backed by a Supabase
      ```
 
    - or paste each file of `supabase/migrations/` into the SQL editor, oldest first.
-4. Optional, for a preview environment only: run `supabase/seed.sql` for the demo catalog and demo orders. Remove them before launch (Dashboard → Settings → Demo data).
+
+   Updating a project that is already live is different: see [Updating a live project](#updating-a-live-project).
+4. Optional, for a preview environment only: run `supabase/seed.sql` for the demo catalog and demo orders. Remove them before launch (Dashboard → Settings → Demo data; DATABASE → Demo data says exactly what that deletes).
 5. **Auth** settings (Authentication → URL Configuration):
    - Site URL: your public URL, e.g. `https://www.example.com`.
    - Redirect URLs: add `https://www.example.com/api/auth/callback**`. The sign-up confirmation email returns there, and that route exchanges the one-time code for a session.
@@ -35,7 +37,7 @@ Copy `.env.example`. Never commit real values.
 | `NEXT_PUBLIC_SUPABASE_URL` | public | yes | Supabase project URL. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public | yes | Publishable key. Safe in the browser because RLS and function grants protect the data. |
 | `SUPABASE_SERVICE_ROLE_KEY` | **server only** | yes | Checkout (quote and place order), order tracking, newsletter, creating team members. Without it the storefront shows "service unavailable" for these actions instead of failing silently. |
-| `ORDER_COOKIE_SECRET` | **server only** | yes | Signs the httpOnly cookie (30 days) that lets a guest reopen their own confirmation page. Use 32+ random bytes: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
+| `ORDER_COOKIE_SECRET` | **server only** | yes | Signs the httpOnly cookie (30 days) that lets a customer reopen the confirmation page of their own recent orders on the same device. Use 32+ random bytes: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `CLIENT_IP_HEADER` | server | yes | Header with the real visitor IP, used for rate limits. `x-forwarded-for` on most hosts. Set it to whatever your proxy writes. |
 | `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET` | server | no | Reserved for an online-payment integration (not implemented; see below). |
 
@@ -55,7 +57,13 @@ npm run build
 npm run start
 ```
 
-Security headers come from `next.config.ts`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY` and `Permissions-Policy`, plus HSTS in production.
+Security headers come from `next.config.ts`: a Content-Security-Policy, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`, plus HSTS in production.
+
+### Updating a live project
+
+1. Apply the **new** migration files only, before deploying the app version that comes with them. Reports added in `20261214000200` return extra fields that the new dashboard reads; the previous dashboard ignores them, so this order has no broken moment.
+2. Check `supabase migration list` first. If the project's migrations were applied from the SQL editor or another tool, their recorded versions differ from the file names here and `supabase db push` would try to run everything again. In that case run just the new file, or repair the history with `supabase migration repair`.
+3. Never edit a migration that has been applied; add a new file.
 
 ## 4. First admin
 
@@ -76,14 +84,14 @@ The dashboard **Overview** shows a launch checklist driven by the database (`int
 - Business name, contact phone/WhatsApp/email, address (Settings → Business, Contact).
 - Opening hours. With none set, the store is treated as always open.
 - Tax rate. It defaults to 0 and stays "unconfirmed" until saved.
-- Delivery zones with real fees, minimums and areas (Delivery). Remove the demo zones.
-- Pickup. It stays disabled until enabled.
+- How orders are received. Pickup from the store is on and home delivery is off (`20261213000200`). Before switching delivery on (`order_types.is_enabled`), enter real zones with fees and minimums, and remove the demo zones.
 - Real catalog: products, prices, images, stock and batches. Remove the demo data.
 - Brand story / About text (Settings → Story) and SEO description.
+- Terms of use (`src/lib/legal/terms.ts`): a draft until the store approves it and `TERMS_DRAFT` is set to `false`.
 
 ## Payments
 
-**Only cash on delivery is operational.** No payment provider or credentials were supplied, so no gateway was implemented. The storefront offers a method only when it is enabled in settings **and** operational in code (`src/lib/payments/index.ts`), which means online payment is never shown. The dashboard toggle for online payments is disabled with an explanation. `POST /api/payments/webhook` answers `501 online_payments_not_configured`, and the database refuses to record an online payment without a provider (`payment_provider_required`).
+**Only cash, paid when the order is collected, is operational.** No payment provider or credentials were supplied, so no gateway was implemented. The storefront offers a method only when it is enabled in settings **and** operational in code (`src/lib/payments/index.ts`), which means online payment is never shown. The dashboard toggle for online payments is disabled with an explanation. `POST /api/payments/webhook` answers `501 online_payments_not_configured`, and the database refuses to record an online payment without a provider (`payment_provider_required`).
 
 To add a gateway later:
 

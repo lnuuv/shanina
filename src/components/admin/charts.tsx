@@ -118,7 +118,8 @@ export function BarList({ rows, emptyText }: { rows: { label: string; value: num
           <span className="truncate text-ink-soft">{r.label}</span>
           <span className="flex items-center gap-2" dir="ltr">
             <span className="h-3 rounded-e-[4px] bg-[var(--chart-1)]" style={{ width: `${Math.max(1.5, (r.value / max) * 78)}%` }} aria-hidden />
-            <span className="num shrink-0 font-medium text-ink">{r.display}</span>
+            {/* the bar grows from the left in both languages; the text keeps its own direction ("123.500 د.أ · 19") */}
+            <span dir="auto" className="num shrink-0 font-medium text-ink">{r.display}</span>
           </span>
         </li>
       ))}

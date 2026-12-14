@@ -12,7 +12,7 @@ import { Dl, Empty, Kpi, PageHeader, Panel, StatusPill } from '@/components/admi
 import { ActionButton } from '@/components/admin/controls'
 
 type Customer = { id: string; full_name: string; phone: string; email: string | null; user_id: string | null; created_at: string; is_demo: boolean; anonymized_at?: string | null
-  stats: { orders: number; cancelled: number; spent: number; average: number; first_order: string | null; last_order: string | null }
+  stats: { orders: number; cancelled: number; spent: number; unpaid: number; average: number; first_order: string | null; last_order: string | null }
   orders: { id: string; reference: string; status: string; total: number; returned_total: number; created_at: string; items: number }[]
   addresses: { id: string; label: string | null; area: string | null; city: string | null; line1: string | null; is_default: boolean }[]
   recent_addresses: { area: string | null; address: string | null }[] }
@@ -44,7 +44,7 @@ export default async function CustomerPage({ params }: PageProps<'/[locale]/admi
 
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
         <Kpi label={d.customers.orders} value={formatNumber(c.stats.orders, locale)} hint={c.stats.cancelled ? `${d.orders.cancelled}: ${c.stats.cancelled}` : undefined} />
-        <Kpi label={d.customers.spent} value={money(c.stats.spent)} />
+        <Kpi label={d.customers.spent} value={money(c.stats.spent)} hint={c.stats.unpaid > 0 ? `${d.customers.unpaid}: ${money(c.stats.unpaid)}` : undefined} />
         <Kpi label={d.customers.average} value={money(c.stats.average)} />
         <Kpi label={d.customers.first} value={c.stats.first_order ? formatDate(c.stats.first_order, locale) : d.common.none} />
       </div>

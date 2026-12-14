@@ -17,6 +17,18 @@ are recorded below.
 | `0900_config` | Business configuration with safe, neutral defaults (see "Configuration" below). |
 | `1000_cron` | `pg_cron` schedules (does nothing if `pg_cron` is unavailable). |
 
+The ten files above are `202612040001…0010`. Changes since then:
+
+| Migration | Contents |
+|---|---|
+| `20261207000100_accounts_weight` | Customer accounts and order history, images per variant, selling by weight. |
+| `20261207000200_variant_line_images` | Order lines show the photo of the chosen variant. |
+| `20261208000100_profile_phone_trigger` | Customers can save a phone number on their profile. |
+| `20261213000100_map_location` | Map location of the store in the `contact` setting. |
+| `20261213000200_customer_location_pickup_only` | **Pickup only:** home delivery is disabled (its tables and settings stay). Customers record governorate, area and street at sign-up. |
+| `20261214000100_security_events` | Log of suspicious activity, written by the server and read by admins; kept 180 days. |
+| `20261214000200_reports_paid_and_deleted_products` | Reports separate paid from pending amounts and keep the sales of deleted products; `catalog_home` says whether batch tracking is in use. See "Figures in the reports". |
+
 ## Template audit: KEEP / MODIFY / DEFER / REMOVE
 
 **KEEP** means adopted essentially as designed. **MODIFY** means kept, but changed for correctness, security or this business. **DEFER** means outside this release's scope and not created (it can be added later without reworking what exists). **REMOVE** means replaced, because the template behaviour was unsafe or contradicted the requirements.
@@ -47,7 +59,7 @@ are recorded below.
 | `return_order_item` | REMOVE → `process_return` + `order_return_items` + `refunds` | Returns are separate from cancellation. Resellable units go back to stock, damaged ones are written off, and refunds are tracked (pending → completed/failed). Cancelling restocks automatically. |
 | `move_order_status` | MODIFY → `change_order_status` | Transition table enforced, history row with note, stock released on cancel. |
 | `settle_payment`, `reset_failed_payment`, payment sanitising | KEEP | Cards are never stored, only a gateway reference. `mark_cash_paid` added for cash on delivery. |
-| `best_sellers`, `sales_by_day` | REMOVE → `admin_overview` / `admin_analytics` | Metrics are computed only from real, non-demo rows. Revenue = net sales of non-cancelled orders. |
+| `best_sellers`, `sales_by_day` | REMOVE → `admin_overview` / `admin_analytics` | Metrics come from order rows only. Net sales = non-cancelled orders minus returned goods, paid or not; the paid and pending parts are returned separately ("Figures in the reports"). |
 | Newsletter subscribe/unsubscribe | KEEP | Server-only and rate-limited; the admin export neutralises CSV formulas. |
 | `audit_log` and `audit_row` | KEEP | Attributed to the acting user. Admin-only read. |
 | `rate_limits`, `rate_limit_hit` | MODIFY | The IP is supplied by the server (`CLIENT_IP_HEADER`), not read from request headers inside SQL. |
@@ -67,6 +79,18 @@ are recorded below.
 5. JOD with 3 decimals, `Asia/Amman`, country code `+962`.
 6. Batches and FEFO; expired or blocked stock is never sold; stock is safe under concurrency.
 
+## Figures in the reports
+
+| Figure | Meaning |
+|---|---|
+| Net sales (`revenue`) | Non-cancelled orders minus returned goods, **whether paid or not**. |
+| Paid (`paid`, and `spent` per customer) | Money received: paid orders minus refunds. |
+| Pending (`unpaid`) | What is still to be collected on non-cancelled orders, after returns. |
+
+- `internal.order_money` computes paid and pending once per order; every report reads it.
+- Order lines keep the product's name. When a product is deleted its lines lose the link (`product_id` is null), so top products group those lines by the saved name and mark them `is_deleted`, and "by category" shows them under "Other (deleted products)". `internal.sold_lines` does this.
+- The storefront's best sellers (`internal.product_sales`) still rank existing products only.
+
 ## Security model
 
 There are two walls, and the frontend is never trusted.
@@ -82,7 +106,7 @@ Every `SECURITY DEFINER` function uses `set search_path = ''` and fully qualifie
 
 Error messages are stable keys (for example `out_of_stock` or `forbidden`) that the UI translates. They never contain internal details.
 
-### RLS audit (37 tables, RLS enabled on all)
+### RLS audit (38 tables, RLS enabled on all)
 
 | Table | Policies | Who |
 |---|---|---|
@@ -102,7 +126,7 @@ Error messages are stable keys (for example `out_of_stock` or `forbidden`) that 
 | `job_runs` | `team_read` | |
 | `audit_log` | `admin_read` | |
 | `newsletter_subscribers` | `admin_read`, `admin_delete` | |
-| `rate_limits` | none | Closed to API roles; only definer functions touch it. |
+| `rate_limits`, `security_events` | none | Closed to API roles; only definer functions touch them (`admin_security_events` for admins). |
 
 Storage: bucket `media` (public read; images only; 3 MB). Insert, update and delete are admin-only through `storage.objects` policies.
 
@@ -116,8 +140,8 @@ Storage: bucket `media` (public read; images only; 3 MB). Insert, update and del
 | Opening hours | none | The store is treated as open. |
 | Contact details | empty | |
 | Delivery | fee 0 / minimum 0 until zones are created | The demo seed adds two clearly named demo zones. |
-| Pickup | disabled | Until confirmed. |
-| Payments | cash on delivery enabled; online disabled | See DEPLOYMENT → Payments. |
+| Pickup / delivery | pickup enabled, delivery disabled | `0900_config` started the other way round; `20261213000200` switched them. |
+| Payments | cash enabled (paid on pickup); online disabled | See DEPLOYMENT → Payments. |
 
 Re-running the migration never overwrites existing settings (`on conflict do nothing`).
 
@@ -150,4 +174,12 @@ Later team members are added from **Dashboard → Settings → Team**, which nee
 
 ## Demo data
 
-`supabase/seed.sql` loads a demo catalog and 16 demo orders, all placed through the real engine. Before launch, use **Dashboard → Settings → Demo data → Remove demo data**, or run `select public.purge_demo_data();` as an admin.
+`supabase/seed.sql` loads a demo catalog and up to 26 demo orders, placed through the real engine with whichever way of ordering is enabled (orders that run out of stock are skipped). Before launch, use **Dashboard → Settings → Demo data → Remove demo data**, or run `select public.purge_demo_data();` as an admin.
+
+It deletes only:
+
+- rows flagged `is_demo`: orders with their payments, returns, history and stock movements; customers with no other orders; products with their stock; categories; suppliers; and delivery zones no order uses;
+- discount codes starting with `DEMO` that no order used;
+- purchase orders that contain a demo product, and purchase receipts left without any item.
+
+Orders and customers created by hand while testing are **not** flagged, so it does not remove them.

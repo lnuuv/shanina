@@ -1,6 +1,7 @@
 import { SITE_URL } from '@/lib/env'
 import { getCategories, getStoreConfig } from '@/lib/data/catalog'
 import { brandName } from '@/lib/seo'
+import { TERMS_DRAFT } from '@/lib/legal/terms'
 
 // Rebuilt at most once an hour from the same settings and catalogue the site shows.
 export const revalidate = 3600
@@ -30,6 +31,7 @@ export async function GET() {
     `- [About us](${SITE_URL}/en/about) · [Arabic](${SITE_URL}/ar/about)`,
     `- [Contact and common questions](${SITE_URL}/en/contact) · [Arabic](${SITE_URL}/ar/contact)`,
     `- [Privacy policy](${SITE_URL}/en/privacy) · [Arabic](${SITE_URL}/ar/privacy)`,
+    TERMS_DRAFT ? '' : `- [Terms of use](${SITE_URL}/en/terms) · [Arabic](${SITE_URL}/ar/terms)`,
     '',
     ...(categories.length ? ['## Product categories', ...categories.map((cat) =>
       `- [${cat.name_en || cat.name_ar}${cat.name_ar && cat.name_en ? ` (${cat.name_ar})` : ''}](${SITE_URL}/en/shop?category=${encodeURIComponent(cat.slug)})`), ''] : []),

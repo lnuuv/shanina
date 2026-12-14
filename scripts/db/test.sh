@@ -13,6 +13,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PORT="${PGPORT:-54329}"
 export PGHOST=127.0.0.1 PGPORT="$PORT" PGUSER=postgres PGDATABASE=marj
+mkdir -p "$ROOT/.local"  # the log below is opened before local-up.sh creates the folder
 bash "$ROOT/scripts/db/local-up.sh" >/dev/null 2>"$ROOT/.local/migrate.log" || { cat "$ROOT/.local/migrate.log"; exit 1; }
 psql -X -q -v ON_ERROR_STOP=1 -f "$ROOT/supabase/tests/00_setup.sql" >/dev/null
 pg_prove --ext .sql "$ROOT"/supabase/tests/0[1-9]*.sql "$@"

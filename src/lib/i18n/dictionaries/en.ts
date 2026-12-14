@@ -8,7 +8,7 @@ export const en = {
   meta: { skip: 'Skip to content', langName: 'English', switchTo: 'العربية', switchToLabel: 'Switch to Arabic' },
   nav: {
     home: 'Home', shop: 'Shop', categories: 'Categories', about: 'Our story', contact: 'Contact', cart: 'Cart',
-    track: 'Track order', privacy: 'Privacy policy', more: 'More', account: 'Account', signIn: 'Sign in', menu: 'Menu', close: 'Close',
+    track: 'Track order', privacy: 'Privacy policy', terms: 'Terms of use', more: 'More', account: 'Account', signIn: 'Sign in', menu: 'Menu', close: 'Close',
     primary: 'Main navigation', breadcrumb: 'Breadcrumb', utilities: 'Site tools', mobile: 'Quick navigation', search: 'Search products',
   },
   theme: { label: 'Theme', light: 'Light', dark: 'Dark', toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
@@ -43,9 +43,9 @@ export const en = {
     ],
     valuesTitle: 'What you can count on',
     values: [
-      { title: 'Freshness you can check', body: 'Products with an expiry date are tracked by batch, and expired batches can never be sold.' },
-      { title: 'Clear prices', body: 'The price you see is calculated by our system at checkout — no surprises.' },
-      { title: 'Pay on pickup', body: 'Pay cash when you collect your order at the store.' },
+      { key: 'batches', title: 'Freshness you can check', body: 'Products with an expiry date are tracked by batch, and expired batches can never be sold.' },
+      { key: 'prices', title: 'Clear prices', body: 'The price you see is calculated by our system at checkout — no surprises.' },
+      { key: 'cash', title: 'Pay on pickup', body: 'Pay cash when you collect your order at the store.' },
     ],
     newsletterTitle: 'News from the dairy', newsletterLede: 'New products and offers, now and then. No spam.',
     newsletterPlaceholder: 'Your email', newsletterOk: 'Thank you — you are subscribed.', newsletterInvalid: 'Please enter a valid email.',

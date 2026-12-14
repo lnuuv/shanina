@@ -202,7 +202,8 @@ begin
     begin
       r := public.place_order(jsonb_build_object(
         'customer', jsonb_build_object('name', names[1 + (i % 8)], 'phone', '079' || lpad((1000000 + i % 8)::text, 7, '0')),
-        'order_type', 'delivery', 'zone_id', case when i % 3 = 0 then z2 else z1 end,
+        -- whichever way of ordering is switched on (pickup at the moment; it ignores the zone and address)
+        'order_type', (select key from public.order_types where is_enabled order by sort_order limit 1), 'zone_id', case when i % 3 = 0 then z2 else z1 end,
         'address', jsonb_build_object('area', 'Demo area', 'line1', 'Demo street ' || i, 'directions', null),
         'payment_method', 'cash', 'items', items,
         'discount_code', case when i % 7 = 0 then 'DEMO10' end));

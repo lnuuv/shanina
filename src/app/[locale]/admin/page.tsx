@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { AlertTriangle, CircleCheck, ShieldAlert, CircleDashed, Clock3, Coins, PackageOpen, PauseCircle, Receipt, ShoppingBag, TrendingUp } from 'lucide-react'
+import { AlertTriangle, CircleCheck, ShieldAlert, CircleDashed, Clock3, Coins, HandCoins, Hourglass, PackageOpen, PauseCircle, Receipt, ShoppingBag, TrendingUp } from 'lucide-react'
 import { isLocale, pick } from '@/lib/i18n/config'
 import { fmt } from '@/lib/i18n'
 import { getAdminDictionary } from '@/lib/i18n/admin'
@@ -13,11 +13,11 @@ import { BarList, ColumnChart } from '@/components/admin/charts'
 import type { Visual } from '@/lib/types'
 
 type Overview = {
-  kpis: { total_orders: number; today_orders: number; revenue: number; revenue_today: number; average_order_value: number; pending_orders: number; cancelled_orders: number }
+  kpis: { total_orders: number; today_orders: number; revenue: number; revenue_today: number; paid: number; unpaid: number; paid_today: number; unpaid_today: number; average_order_value: number; pending_orders: number; cancelled_orders: number }
   by_status: { key: string; name_en: string; name_ar: string; count: number }[]
   sales_by_day: { day: string; orders: number; revenue: number }[]
   recent_orders: { id: string; reference: string; customer_name: string; status: string; total: number; created_at: string }[]
-  top_products: { product_id: string; name_en: string; name_ar: string; quantity: number; image_path: string | null; visual: Visual }[]
+  top_products: { product_id: string | null; is_deleted: boolean; name_en: string; name_ar: string; quantity: number; image_path: string | null; visual: Visual }[]
   low_stock: { inventory_id: string; name_en: string; name_ar: string; sellable: number; threshold: number; unit: string }[]
   expiring: { batch_id: string; lot_number: string; name_en: string; name_ar: string; quantity: number; expiry_date: string; days_left: number; state: string; value_at_risk: number }[]
   pending_refunds: number
@@ -63,12 +63,15 @@ export default async function OverviewPage({ params, searchParams }: PageProps<'
         </Link>
       )}
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Kpi label={d.overview.kpi.today} value={formatNumber(o.kpis.today_orders, locale)} icon={ShoppingBag} />
-        <Kpi label={d.overview.kpi.revenueToday} value={money(o.kpis.revenue_today)} icon={Coins} />
+        <Kpi label={d.overview.kpi.revenueToday} value={money(o.kpis.revenue_today)} icon={Coins}
+          hint={o.kpis.revenue_today > 0 ? fmt(d.overview.split, { paid: money(o.kpis.paid_today), unpaid: money(o.kpis.unpaid_today) }) : undefined} />
         <Kpi label={d.overview.kpi.pending} value={formatNumber(o.kpis.pending_orders, locale)} icon={Clock3} tone={o.kpis.pending_orders > 0 ? 'warn' : undefined} />
         <Kpi label={d.overview.kpi.total} value={formatNumber(o.kpis.total_orders, locale)} icon={Receipt} />
         <Kpi label={d.overview.kpi.revenue} value={money(o.kpis.revenue)} hint={d.overview.revenueNote} icon={TrendingUp} />
+        <Kpi label={d.overview.kpi.paid} value={money(o.kpis.paid)} hint={d.overview.paidNote} icon={HandCoins} />
+        <Kpi label={d.overview.kpi.unpaid} value={money(o.kpis.unpaid)} hint={d.overview.unpaidNote} icon={Hourglass} tone={o.kpis.unpaid > 0 ? 'warn' : undefined} />
         <Kpi label={d.overview.kpi.aov} value={money(o.kpis.average_order_value)} />
       </div>
 
@@ -110,7 +113,7 @@ export default async function OverviewPage({ params, searchParams }: PageProps<'
           )}
         </Panel>
         <Panel title={d.overview.top} action={<span className="text-xs text-muted">{d.overview.topNote}</span>}>
-          <BarList emptyText={d.overview.noTop} rows={o.top_products.map((p) => ({ label: pick(p, 'name', locale), value: p.quantity, display: formatNumber(p.quantity, locale) }))} />
+          <BarList emptyText={d.overview.noTop} rows={o.top_products.map((p) => ({ label: p.is_deleted ? fmt(d.analytics.deletedProduct, { name: pick(p, 'name', locale) }) : pick(p, 'name', locale), value: p.quantity, display: formatNumber(p.quantity, locale) }))} />
         </Panel>
       </div>
 
