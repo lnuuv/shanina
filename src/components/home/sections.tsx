@@ -60,7 +60,7 @@ export function CategoryShowcase({ categories, locale, dict }: { categories: Cat
             </div>
             <div aria-hidden className={`absolute -bottom-8 -end-8 sm:-bottom-10 sm:-end-10 ${c.image_path ? 'h-28 w-28 sm:h-48 sm:w-48 lg:h-40 lg:w-40' : 'h-32 w-32 sm:h-56 sm:w-56'} opacity-90 transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:-translate-y-3 group-hover:scale-105`}>
               {c.image_path
-                ? <div className="relative h-full w-full overflow-hidden rounded-full ring-1 ring-line"><ProductMedia image={c.image_path} visual={c.visual} alt="" sizes="224px" /></div>
+                ? <div className="relative h-full w-full overflow-hidden rounded-full ring-1 ring-line"><ProductMedia image={c.image_path} visual={c.visual} alt={pick(c, 'name', locale)} sizes="224px" /></div>
                 : <ProductVisual visual={c.visual} size="thumb" className="h-full w-full rounded-full" />}
             </div>
           </Link>

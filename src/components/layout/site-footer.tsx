@@ -24,9 +24,9 @@ export function SiteFooter({ locale, dict, settings, categories }: { locale: Loc
       <div className="container-x relative grid grid-cols-[minmax(0,1fr)] gap-12 pb-28 pt-24 md:pb-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)]">
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <Image src="/brand/logo-256.webp" alt="" width={72} height={72} className="rounded-full" />
+            <Image src="/brand/logo-256.webp" alt={name} width={72} height={72} className="rounded-full" />
             <div>
-              <p className="font-display text-2xl">{name}</p>
+              <p aria-hidden className="font-display text-2xl">{name}</p>
               <p className="text-sm text-cream-100/70">{locale === 'ar' ? settings.brand?.tagline_ar || dict.footer.tagline : settings.brand?.tagline_en || dict.footer.tagline}</p>
             </div>
           </div>
