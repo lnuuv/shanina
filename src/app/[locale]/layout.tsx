@@ -29,6 +29,9 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
     applicationName: locale === 'ar' ? 'ألبان مرج الحمام' : 'Marj Alhamam Dairy',
     manifest: '/manifest.webmanifest',
     formatDetection: { telephone: false },
+    // Google Search Console ownership (URL-prefix property for this site). Public by design; remove only together
+    // with the property, or Search Console loses access.
+    verification: { google: '27ipw-mzYGyNeID9MjFlB8J9gUuxOF4tj4tuuo4r7l4' },
     ...defaults,
     openGraph: { ...openGraph, url: undefined },
   }
