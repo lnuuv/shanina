@@ -140,3 +140,10 @@ begin
   end loop;
   perform tests.as_nobody();
 end $$;
+
+-- ---------- Ways of ordering ----------
+-- The migrations leave the store on pickup only. That state is kept here for 06_pickup_only.sql, then the
+-- fixtures switch to delivery, because files 02 to 05 test the delivery engine (zones, fees, minimums).
+create table tests.order_types_as_migrated as select key, is_enabled from public.order_types;
+update public.order_types set is_enabled = (key = 'delivery')
+where key in ('delivery','pickup');

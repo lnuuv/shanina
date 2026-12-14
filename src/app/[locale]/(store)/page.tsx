@@ -81,7 +81,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
           <section className="container-x pb-8 pt-12">
             <SectionHeading locale={locale} title={dict.home.valuesTitle} />
-            <Values dict={dict} cash={cash} />
+            <Values dict={dict} cash={cash} batches={home.batch_tracking === true} />
           </section>
         </>
       )}

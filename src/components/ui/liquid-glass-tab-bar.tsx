@@ -114,8 +114,8 @@ function useGlassLens() {
 export interface LiquidGlassTabBarProps {
   items: GlassTabItem[]
   ariaLabel: string
-  /** "dock": compact floating bar for phones, labels only on the active item.
-   *  "header": inline bar for desktop headers, label on the active item and (xl+) on every item. */
+  /** "dock": floating bar for phones (label on the active item only) and tablets (a label on every item).
+   *  "header": inline bar for desktop headers, a label on every item. */
   variant?: "dock" | "header"
   className?: string
 }

@@ -130,11 +130,12 @@ export function HowItWorks({ dict }: { dict: Dictionary }) {
   )
 }
 
-export function Values({ dict, cash }: { dict: Dictionary; cash: boolean }) {
-  // The payment promise is only shown while cash on delivery is actually enabled.
-  const values = dict.home.values.filter((_, i) => i !== 2 || cash)
+export function Values({ dict, cash, batches }: { dict: Dictionary; cash: boolean; batches: boolean }) {
+  // A promise is only shown while it is true: cash while it is enabled, batch tracking once it is in use.
+  const shown: Record<string, boolean> = { cash, batches }
+  const values = dict.home.values.filter((v) => shown[v.key] ?? true)
   return (
-    <ul className="grid gap-10 md:grid-cols-3">
+    <ul className={`grid gap-10 ${values.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
       {values.map((v, i) => (
         <Reveal as="li" key={v.title} delay={i * 0.05} className="border-t border-line-strong pt-6">
           <h3 className="font-display text-xl">{v.title}</h3>

@@ -2,6 +2,16 @@
 
 Date: 2026-12-04. Status: feature-complete for launch on a real Supabase project, pending the business configuration listed at the end.
 
+> **Updated 2026-12-15.** Section 1 describes the current site. The test results in section 5 are those of 2026-12-04; the latest ones are in [TESTING.md](TESTING.md). Main changes since the first version:
+>
+> - Ordering needs a customer account (guest checkout was removed), and customers record where they live.
+> - Orders are collected from the store; home delivery is switched off.
+> - Products can be sold by weight, and variants have their own photos.
+> - Arabic and the dark theme are the defaults until a visitor chooses otherwise.
+> - Security limits, an activity log and a Content-Security-Policy were added.
+> - Reports separate paid from pending amounts and keep the sales of deleted products.
+> - A privacy policy and a draft of the terms of use were added.
+
 ## 1. What was implemented
 
 ### Storefront (Arabic-first, English; RTL/LTR)
@@ -12,11 +22,12 @@ Date: 2026-12-04. Status: feature-complete for launch on a real Supabase project
 | Shop | Bilingual search with Arabic normalisation (أ/إ/آ → ا, ة → ه, ى → ي, diacritics), category and price filters, in-stock filter, sort and pagination, all in the URL. Stock is shown as a state, never as raw quantities. |
 | Product | Variants and options with server-validated prices, stock state, structured data (JSON-LD). |
 | Cart | A drawer on desktop (native modal dialog) and a dedicated page on mobile with a toast. The whole cart is re-quoted by the server on every change, so prices, availability and stock self-heal. |
-| Checkout | Guest checkout. Totals, fees, minimums and discounts come only from the database. Only operational payment methods are shown (cash on delivery). Requests are idempotent, and the place button stays disabled below the zone minimum. |
-| Confirmation | Order reference plus tracking link; a signed, httpOnly cookie (30 days) lets the guest who placed it reopen it. |
+| Checkout | Needs a customer account: visitors are sent to sign in or register, then back to checkout. Pickup from the store. Totals and discounts come only from the database. Only operational payment methods are shown (cash on pickup). Requests are idempotent. |
+| Confirmation | Order reference plus tracking link; a signed, httpOnly cookie (30 days) lets the customer reopen it on the same device. |
 | Tracking | Reference **and** phone (any format) must match. Rate-limited. The timeline never shows internal notes. |
-| Accounts | Supabase Auth sign-up and sign-in, order history, and an email-confirmation callback. |
-| Chrome | Announcement bar (editable, dismissible), mobile bottom navigation, light and dark themes (system default, no flash), language switch that keeps the current page, branded 404 and error pages. |
+| Accounts | Supabase Auth sign-up (with governorate, area and street) and sign-in, password reset, order history, and an email-confirmation callback. |
+| Legal | Privacy policy, and terms of use as a draft awaiting the store's approval. |
+| Chrome | Announcement bar (editable, dismissible), bottom navigation on phones (icons) and tablets (icons with names), dark and light themes (dark by default, no flash), language switch that keeps the current page, branded 404 and error pages. |
 | SEO | Per-page metadata, canonical URLs and `hreflang` (ar-JO / en / x-default), Open Graph, JSON-LD, sitemap (52 URLs with demo data), robots rules; private areas are `noindex`. |
 
 ### Dashboard (`/{locale}/admin`)
@@ -25,34 +36,34 @@ The dashboard has a minimal design and a role-based navigation (admin / staff / 
 
 | Section | What it does |
 |---|---|
-| Overview | Today and all-time KPIs from real rows, 14-day sales chart, status breakdown, recent orders, top products, low stock, expiry alerts, launch checklist, recent jobs. |
+| Overview | Today and all-time KPIs from real rows (net sales, paid, pending payment), 14-day sales chart, status breakdown, recent orders, top products, low stock, expiry alerts, launch checklist, recent jobs. |
 | Orders | Filters (status, payment, dates, search), detail page with batch allocations, status changes per the transition table, internal notes, history, returns and refunds, cash-paid marking, print view. Updates live through Supabase Realtime, with polling as a fallback. |
 | Products / Categories / Promotions | Full product editor: variants, option groups, media upload, visibility, stock settings, archive or delete. Category ordering. Discount codes with limits. |
 | Inventory | Stock states, FEFO batch view (rank, days left, blocked), receive, adjust and write-off with reasons, counts, expired write-off, settings, movement ledger and period report. |
 | Purchasing | Suppliers, purchase orders (draft → ordered → received), goods receipts with accepted vs rejected quantities, lots and dates. |
-| Delivery | Board by stage (to pack, ready, shipped, delivered), zones (areas, fee, minimum, free-delivery threshold, ETA), fulfilment methods. There is no fleet tracking, per the brief. |
+| Delivery | Says that delivery is off and shows where registered customers live, to plan a delivery service. Zones and order types stay in the database. |
 | Customers | List, detail (stats, orders, addresses), anonymization (admin). |
-| Analytics | 7/30/90/365 days or custom range, daily or monthly sales, orders by hour, top products, categories, payment and order types, waste. Charts use a single hue, a table view and accessible tooltips. |
+| Analytics | 7/30/90/365 days or custom range, net sales split into paid and pending, daily or monthly sales, orders by hour, top products, categories, payment and order types, waste. Charts use a single hue, a table view and accessible tooltips. |
 | Settings | Business, contact, hours, ordering, payments, tax, story, SEO, announcements, inventory, demo-data removal, newsletter CSV export, Team (roles plus audit log). |
 
 ## 2. Design decisions
 
 - **Brand from the logo, not redrawn.** The official logo is used as supplied: only resized and placed on brand grounds (`scripts/assets.mjs`). The palette is derived from its green (`#005c28`) with a warm cream scale and a dark "moonlit pasture" theme. The typography is Fraunces + Instrument Sans for Latin text and El Messiri + IBM Plex Sans Arabic for Arabic.
-- **Arabic-first.** `/` redirects to `/ar` unless the browser or a saved choice prefers English. Layouts use logical properties throughout, so RTL is a first-class layout rather than a mirror.
+- **Arabic-first.** `/` redirects to `/ar` unless the visitor chose English before. Layouts use logical properties throughout, so RTL is a first-class layout rather than a mirror.
 - **The database is the single source of truth for money and stock.** The browser sends only product ids and quantities. `quote_order`/`place_order` compute everything, and the UI shows exactly what the server returned.
-- **No invented facts.** Unconfirmed settings default to neutral values (tax 0 unconfirmed, no hours, fees 0 until zones exist, pickup off), and the Overview checklist tracks them. The only brand claim is "since 1987", which is printed on the official logo.
+- **No invented facts.** Unconfirmed settings default to neutral values (tax 0 unconfirmed, no hours), and the Overview checklist tracks them. Claims on the home page appear only while they are true (cash payment while enabled, batch tracking once batches exist). The only brand claim is "since 1987", which is printed on the official logo.
 - **Progressive enhancement.** Text and content are present and visible without JavaScript. The 3D scene is an enhancement loaded after `load` + idle, and motion respects `prefers-reduced-motion`.
 - **Dashboard writes go through one whitelisted server action** (`mutate(op, args)`) that calls a named database function with the user's own session. There is no generic "run any function" path.
 
 ## 3. Database changes
 
-There are ten migrations in `supabase/migrations/`; details are in [DATABASE.md](DATABASE.md). Highlights:
+There are ten base migrations in `supabase/migrations/` and seven later ones; details are in [DATABASE.md](DATABASE.md). Highlights:
 
 - **Strict role checks.** `require_access()` replaced the template's "no user = trusted" rule. Scheduled jobs moved to a non-exposed `internal` schema, which pg_cron runs as the owner.
 - **Canonical lifecycle and stock.** `new → confirmed → packed → shipped → delivered` plus `cancelled` and system-only `returned`. Cancellation restocks and voids; returns (resellable vs damaged) and refunds are separate.
 - **FEFO batches.** Expired, blocked and short-shelf-life stock is never sold. Availability is derived from sellable stock. Every quantity change is an immutable ledger row, and concurrency is tested.
 - **Server-only checkout and tracking.** These functions are granted only to `service_role` (the Next.js server passes the verified user and real IP). They are rate-limited and idempotent.
-- **APIs and security.** The `catalog_*` (public) and `admin_*` (role-checked) APIs are explicit-field functions. RLS is enabled on all 37 tables, and the privilege whitelist is asserted by tests.
+- **APIs and security.** The `catalog_*` (public) and `admin_*` (role-checked) APIs are explicit-field functions. RLS is enabled on all 38 tables, and the privilege whitelist is asserted by tests.
 
 ### SQL template outcome (KEEP / MODIFY / DEFER / REMOVE)
 
@@ -77,7 +88,7 @@ There are ten migrations in `supabase/migrations/`; details are in [DATABASE.md]
 
 ## 5. Tests actually executed
 
-All results below are from this container on the production build. Nothing listed was skipped or assumed.
+Results of 2026-12-04, on the production build of that day. Nothing listed was skipped or assumed. For current results, and which end-to-end suites need updating, see [TESTING.md](TESTING.md).
 
 | Suite | Result |
 |---|---|
@@ -117,11 +128,12 @@ Not executed: Lighthouse (the tool was not available), the app end-to-end agains
 3. The first admin (`scripts/create-admin.mjs` or `internal.bootstrap_admin`).
 4. Business facts:
    - contact details, opening hours, tax rate
-   - delivery zones and fees, pickup
+   - delivery zones and fees, if delivery is switched on
    - real products, prices, images, stock and batches
    - brand story and SEO text
+   - the decisions listed at the end of the draft terms of use
    - removal of the demo data
-5. Online payments: a provider, credentials and an integration, if wanted. Until then, cash on delivery only.
+5. Online payments: a provider, credentials and an integration, if wanted. Until then, cash on pickup only.
 
 ## 7. Run commands
 

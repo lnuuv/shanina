@@ -9,6 +9,7 @@ import { LiquidGlassTabBar, type GlassTabItem } from '@/components/ui/liquid-gla
 /**
  * Primary navigation for phones and tablets (below lg, where the header bar is hidden):
  * Home · Shop · Categories · Track · About · Contact · Cart · More — as a Liquid Glass dock.
+ * Phones show icons with the active item's name; tablets (md–lg) have room for every name.
  */
 export function BottomNav() {
   const { locale, dict } = useLocale()
@@ -30,7 +31,7 @@ export function BottomNav() {
   })
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-bottom-nav)] px-2.5 pb-[calc(env(safe-area-inset-bottom)+10px)] lg:hidden">
-      <div className="pointer-events-auto mx-auto max-w-xl">
+      <div className="pointer-events-auto mx-auto max-w-xl md:max-w-[52rem]">
         <LiquidGlassTabBar items={items} ariaLabel={dict.nav.mobile} variant="dock" />
       </div>
     </div>

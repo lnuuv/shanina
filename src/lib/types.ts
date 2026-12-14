@@ -37,6 +37,8 @@ export type Promotion = { code: string; type: 'percent' | 'fixed'; value: number
 export type HomeData = {
   categories: Category[]; featured: ProductCard[]; best_sellers: ProductCard[]; on_sale: ProductCard[]
   new_arrivals: ProductCard[]; promotions: Promotion[]
+  /** A product with batch (expiry) tracking has actually received a batch. Missing until the migration that adds it. */
+  batch_tracking?: boolean
 }
 
 export type CatalogPage = { items: ProductCard[]; total: number; limit: number; offset: number; price_range: { min: number | null; max: number | null } }
