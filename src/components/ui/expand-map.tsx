@@ -68,7 +68,6 @@ export function LocationMap({
       role="button"
       tabIndex={0}
       aria-expanded={isExpanded}
-      aria-label={location}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault()
@@ -357,8 +356,9 @@ export function LocationMap({
 
       </motion.div>
 
-      {/* Click hint */}
+      {/* Click hint (the card is named by its own text, so "expand" is left out once it is open) */}
       <motion.p
+        aria-hidden={isExpanded}
         className="absolute -bottom-6 left-1/2 text-[10px] text-white/75 whitespace-nowrap"
         style={{ x: "-50%" }}
         initial={{ opacity: 0 }}

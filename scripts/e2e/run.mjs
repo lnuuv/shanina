@@ -27,6 +27,31 @@ if (args.includes('--reset')) {
   const admin = spawnSync(process.execPath, [path.join(root, 'scripts/create-admin.mjs'), email, password, 'Local Admin'],
     { stdio: 'inherit', env: { ...process.env, DATABASE_URL: `postgres://postgres@127.0.0.1:${port}/marj` } })
   if (admin.status !== 0) process.exit(1)
+  await waitForNewCatalog(`postgres://postgres@127.0.0.1:${port}/marj`)
+}
+
+/**
+ * The running app keeps the catalog in its cache for about a minute, and the reset gave every product a new id.
+ * Wait until the product pages the suites buy from show the new ids; carts would otherwise hold ids that no
+ * longer exist, and checkout would price nothing.
+ */
+async function waitForNewCatalog(databaseUrl) {
+  const { default: pg } = await import('pg')
+  const db = new pg.Client({ connectionString: databaseUrl })
+  await db.connect()
+  const { rows } = await db.query("select slug, id::text as id from public.products where slug in ('fresh-milk', 'labneh')")
+  await db.end()
+  console.log('=== waiting for the app to serve the new catalog (cached for up to a minute) ===')
+  const end = Date.now() + 3 * 60 * 1000
+  for (const { slug, id } of rows) {
+    for (const locale of ['en', 'ar']) {
+      const url = `${base}/${locale}/product/${slug}`
+      while (!(await fetch(url).then((r) => r.text(), () => '')).includes(id)) {
+        if (Date.now() > end) { console.error(`${url} still shows the catalog from before the reset.`); process.exit(1) }
+        await new Promise((r) => setTimeout(r, 5000))
+      }
+    }
+  }
 }
 
 let failed = 0
