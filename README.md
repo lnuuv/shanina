@@ -53,7 +53,7 @@ To use a real Supabase project instead, see **[docs/DEPLOYMENT.md](docs/DEPLOYME
 | `npm run typecheck` | Generates the route types (`next typegen`), then runs TypeScript |
 | `npm test` | Unit tests (Vitest) |
 | `npm run db:test` | pgTAP + concurrency + seed checks on a fresh local database (resets local data) |
-| `ADMIN_PASSWORD=… npm run e2e -- http://localhost:3000 --reset` | Storefront, dashboard, behaviour and accessibility suites (Playwright). Only the dashboard suite matches the current site; see TESTING |
+| `ADMIN_PASSWORD=… npm run e2e -- http://localhost:3000 --reset` | Storefront, dashboard, behaviour and accessibility suites (Playwright): 39/39, 19/19, 32/32 and 128/128 pages on 2026-12-15; see TESTING |
 | `npm run assets` | Rebuilds icons and the OG image from the official logo (resize only) |
 
 ## Documentation

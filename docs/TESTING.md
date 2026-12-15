@@ -11,7 +11,10 @@ The first table is the latest run (2026-12-15). Its machine had no Docker and no
 | Database (pgTAP) | `npm run db:test` | 7 files, 240 assertions, PASS |
 | Database concurrency (two or more real sessions) | part of `db:test` | 12 checks passed |
 | Demo seed through the real engine | part of `db:test` | 16 demo orders placed |
-| End-to-end dashboard (Playwright, Microsoft Edge) | `scripts/e2e/admin.mjs` | 19/19 |
+| End-to-end storefront (Playwright, Microsoft Edge, EN + AR) | `npm run e2e` | 39/39 |
+| End-to-end dashboard | `npm run e2e` | 19/19 |
+| Client behaviour | `npm run e2e` | 32/32 |
+| Accessibility (axe-core, WCAG 2.1 A + AA) | `npm run e2e` | 128/128 pages with no violations |
 
 `npm run typecheck` generates the route types (`PageProps`, `LayoutProps`) first, so it works on a fresh clone without a build.
 
@@ -27,13 +30,17 @@ npm install --no-save playwright axe-core
 npx playwright install chromium
 ```
 
-**Three of the four suites are older than the current site and need updating.** They passed on 2026-12-04 (storefront 29/29, behaviour 28/28, accessibility 110/110), and the site has changed on purpose since:
+To use an installed browser instead of Playwright's Chromium, set `E2E_CHANNEL` to `msedge` or `chrome`. The 2026-12-15 run used Microsoft Edge (`E2E_CHANNEL=msedge`).
 
-| Suite | What it still expects | What the site does now |
-|---|---|---|
-| `storefront.mjs` (fails) | `/` follows the browser language; checkout as a guest | Arabic unless the visitor chose English; checkout needs an account |
-| `ui.mjs` (fails) | The theme follows the system | Dark unless the visitor chose light |
-| `a11y.mjs` (runs, covers less) | The theme follows the system; the checkout form opens for a guest | It audits the dark theme twice and the sign-in page instead of checkout. It also reports one violation on `/en/about` (`label-content-name-mismatch`) |
+On 2026-12-15 all four suites passed in one `npm run e2e -- <url> --reset` run against the production build (about 18 minutes on that machine): storefront 39/39, dashboard 19/19, behaviour 32/32, accessibility 128/128. They follow the site as it is now:
+
+- `/` opens in Arabic unless the visitor chose English (the `mad-locale` cookie); the browser language is ignored.
+- The theme is dark unless the visitor chose light (the `mad-theme` cookie); the system preference is ignored. The accessibility suite sets the cookie for each theme, and fails a page that shows another theme or that redirected elsewhere.
+- Checkout needs an account. The storefront and accessibility suites each create a customer (`e2e-…@example.test`) through the sign-up form, then sign in with it.
+
+`scripts/e2e/lib.mjs` holds what the suites share. A page counts as ready once it has loaded and the network has been quiet, or after 15 seconds at most: on a slow machine Next.js can keep prefetching links for longer than that.
+
+That machine ran the local stack on PostgreSQL 16 from the `@embedded-postgres/windows-x64` npm package, with a small stand-in for `psql` and without pg_cron (the cron migration skips itself when the extension is missing).
 
 On 2026-12-15 a separate axe-core run (same WCAG rules) covered the pages changed that day, in both themes and languages: terms, privacy, shop at 375, 768, 1024 and 1280 px, home, more, Overview, Analytics and Customers. 48/48 had no violations.
 
@@ -99,7 +106,7 @@ npm run build && npm run start
 ADMIN_PASSWORD=local-admin-pass-1 node scripts/e2e/run.mjs http://localhost:3000 --reset
 ```
 
-- `--reset` rebuilds the local database (migrations + demo seed) and recreates the admin before the suites run. The suites place real orders and consume real stock, so repeated runs without a reset eventually sell out the demo inventory, and the store then correctly refuses those orders.
+- `--reset` rebuilds the local database (migrations + demo seed) and recreates the admin before the suites run. The rebuilt products have new ids and the running app keeps the catalog cached for about a minute, so the runner then waits until the product pages show the new ids. The suites place real orders and consume real stock, so repeated runs without a reset eventually sell out the demo inventory, and the store then correctly refuses those orders.
 - `npm run db:test` shares the `marj` database (pg_cron only runs there), so it resets your local data. It ends by restoring a clean seeded database; set `LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD` to also recreate the admin.
 
 ## What the suites check
@@ -120,12 +127,13 @@ ADMIN_PASSWORD=local-admin-pass-1 node scripts/e2e/run.mjs http://localhost:3000
 
 **Storefront (EN + AR)**:
 
-- Locale routing; branded 404 with status 404.
+- Locale routing: Arabic by default whatever the browser language; the language link switches to English and the choice is remembered; an unknown saved language falls back to Arabic; branded 404 with status 404.
 - Bilingual search; size selection.
+- Checkout needs an account: a signed-out visitor is sent to sign in and comes back to checkout with the cart. The English pass creates the account (location included), the Arabic pass signs in with it. Checkout fills in the account's name and mobile.
 - A tampered client price is ignored, because totals come from the server.
 - Checkout shows no delivery zone or address fields.
-- Order placed, confirmation shown and cart cleared.
-- Tracking refuses a wrong phone and accepts any phone format.
+- Order placed, confirmation shown and cart cleared; the order is listed on the customer's tracking page.
+- Tracking without an account refuses a wrong phone and accepts any phone format.
 - No browser errors.
 
 **Dashboard**:
@@ -139,13 +147,13 @@ ADMIN_PASSWORD=local-admin-pass-1 node scripts/e2e/run.mjs http://localhost:3000
 
 **Client behaviour (`ui.mjs`)**:
 
-- Theme: system default, persistence, and no flash (set before paint).
+- Theme: dark by default even when the system prefers light; the toggle and its label; the choice persists, and a saved light choice applies before paint (no flash) even when the system prefers dark.
 - Announcement dismissal is remembered.
 - The WebGL hero renders on capable desktops.
 - Cart: the drawer on desktop (Esc and resize both close it); a toast and the cart page on mobile.
 - Admin dialogs: open, Esc, close button, backdrop, focus inside, unmount on close.
 
-**Accessibility (`a11y.mjs`)**: 11 storefront pages and 14 dashboard pages in EN/AR × light/dark, plus 5 mobile pages in EN/AR. Automated rules catch only part of WCAG; keyboard paths are covered by the behaviour suite, but screen-reader passes were not done.
+**Accessibility (`a11y.mjs`)**: 12 storefront pages (privacy and terms included), checkout signed in as a customer, and 14 dashboard pages in EN/AR × light/dark, plus 5 mobile pages in EN/AR × light/dark. Automated rules catch only part of WCAG; keyboard paths are covered by the behaviour suite, but screen-reader passes were not done.
 
 ## Performance (measured, not a Lighthouse score)
 
